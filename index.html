@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#160807">
+  <meta name="color-scheme" content="dark">
+  <title>SKODA WORLD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body data-graphics="high">
+  <main class="scene" id="scene">
+    <div class="aurora aurora--one" aria-hidden="true"></div>
+    <div class="aurora aurora--two" aria-hidden="true"></div>
+    <div class="edge-shade" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="particles" id="particles" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand-lockup">
+        <span class="brand-dot"></span>
+        <span>SKODA <b>WORLD</b></span>
+      </div>
+      <div class="system-status"><span class="status-pulse"></span> SYSTEM ONLINE</div>
+    </header>
+
+    <section class="hero" aria-label="Заставка SKODA WORLD">
+      <div class="overline"><span class="overline-line"></span> NEXT GENERATION EXPERIENCE <span class="overline-line"></span></div>
+      <div class="badge-stage">
+        <div class="halo halo--outer"></div>
+        <div class="halo halo--inner"></div>
+        <div class="badge-shadow"></div>
+        <div class="skoda-badge" aria-label="Стилизованный металлический значок SKODA">
+          <div class="badge-back"></div>
+          <div class="badge-rim"></div>
+          <div class="badge-face">
+            <svg class="winged-mark" viewBox="0 0 240 160" role="img" aria-label="Стилизованная эмблема">
+              <defs>
+                <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fff5e8" />
+                  <stop offset=".32" stop-color="#aeb4bb" />
+                  <stop offset=".58" stop-color="#f9e4ca" />
+                  <stop offset="1" stop-color="#737b85" />
+                </linearGradient>
+              </defs>
+              <path d="M120 16 132 34 174 31 208 43 181 57 143 57 128 72 120 125 112 72 97 57 59 57 32 43 66 31 108 34Z" fill="url(#metal)" opacity=".95" />
+              <path d="M120 27 125 42 160 40 185 46 165 51 139 51 125 65 120 106 115 65 101 51 75 51 55 46 80 40 115 42Z" fill="#292d32" />
+              <path d="M120 38 124 54 151 53 173 57 151 61 133 61 124 75 120 103 116 75 107 61 89 61 67 57 89 53 116 54Z" fill="url(#metal)" />
+              <circle cx="120" cy="79" r="10" fill="#25282d" stroke="url(#metal)" stroke-width="4" />
+              <path d="M118 79 120 65 126 78 120 91Z" fill="url(#metal)" />
+            </svg>
+            <div class="badge-wordmark">ŠKODA</div>
+          </div>
+          <div class="badge-glint"></div>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">WELCOME TO YOUR WORLD</p>
+        <h1>DRIVE THE<br><span>EXPERIENCE</span></h1>
+        <p class="hero-caption">ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="loading-row"><span class="loading-label">ИНИЦИАЛИЗАЦИЯ ИГРОВОГО МИРА</span><span class="loading-value">READY</span></div>
+      <div class="loading-track"><span></span></div>
+      <div class="footer-bottom"><span>SKODA WORLD // 001</span><span>MADE FOR THE DRIVE</span></div>
+    </footer>
+  </main>
+</body>
+</html>
