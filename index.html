@@ -6,6 +6,8 @@
   <title>Жигули Drag 3D — Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
   <style>
     :root {
       --bg-dark: #0f0b09;
@@ -1258,12 +1260,139 @@
       return car;
     }
 
+    // ==================== FBX VAZ 2101 LOADER ====================
+    // Expected files in repo (extracted from lada-vaz-2101.zip):
+    //   ./models/vaz2101/source/VAZ_2101.fbx
+    //   ./models/vaz2101/textures/...
+    const FBX_VAZ2101_URL = './models/vaz2101/source/VAZ_2101.fbx';
+    const FBX_TEXTURE_PATH = './models/vaz2101/textures/';
+    let cachedVaz2101Template = null;
+    let vaz2101LoadingPromise = null;
+
+    function loadVaz2101Template() {
+      if (cachedVaz2101Template) return Promise.resolve(cachedVaz2101Template);
+      if (vaz2101LoadingPromise) return vaz2101LoadingPromise;
+      if (!THREE.FBXLoader) return Promise.resolve(null);
+
+      vaz2101LoadingPromise = new Promise((resolve) => {
+        const loader = new THREE.FBXLoader();
+        loader.setResourcePath(FBX_TEXTURE_PATH);
+        loader.load(
+          FBX_VAZ2101_URL,
+          (fbx) => {
+            // Normalize size so car length is ~4.1 units on ground y=0
+            const box = new THREE.Box3().setFromObject(fbx);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+            const scale = 4.15 / maxDim;
+            fbx.scale.setScalar(scale);
+
+            fbx.updateMatrixWorld(true);
+            const scaledBox = new THREE.Box3().setFromObject(fbx);
+            const center = new THREE.Vector3();
+            scaledBox.getCenter(center);
+            fbx.position.set(-center.x, -scaledBox.min.y, -center.z);
+
+            const wrapper = new THREE.Group();
+            wrapper.add(fbx);
+
+            const wheels = [];
+            const bodyMeshes = [];
+            fbx.traverse((child) => {
+              if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+                const n = (child.name || '').toLowerCase();
+                if (/wheel|tire|rim|koleso|disk/.test(n)) {
+                  wheels.push(child);
+                } else if (/body|paint|car|hull|hood|door|roof|fender|vaz/.test(n) && !/glass|window|lamp|light|head|tail|chrome|bumper|grill|tire|wheel/.test(n)) {
+                  bodyMeshes.push(child);
+                }
+              }
+            });
+
+            wrapper.userData.wheels = wheels;
+            wrapper.userData.bodyMeshes = bodyMeshes;
+            cachedVaz2101Template = wrapper;
+            showToast('Модель ВАЗ 2101 (FBX) загружена');
+            resolve(wrapper);
+          },
+          undefined,
+          () => {
+            // Fallback silently to procedural 2101 if FBX is not yet uploaded to GitHub Pages
+            resolve(null);
+          }
+        );
+      });
+
+      return vaz2101LoadingPromise;
+    }
+
+    function applyColorToFbxCar(carGroup, colorHex) {
+      const bodyMeshes = carGroup.userData.bodyMeshes || [];
+      const col = new THREE.Color(colorHex);
+      bodyMeshes.forEach((mesh) => {
+        if (mesh.material) {
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach((m) => {
+              if (m && m.color && !m.map) m.color.copy(col);
+            });
+          } else if (mesh.material.color && !mesh.material.map) {
+            mesh.material.color.copy(col);
+          }
+        }
+      });
+    }
+
+    function attachFbxToCarSlot(slotName, colorHex) {
+      loadVaz2101Template().then((template) => {
+        if (!template || state.car !== '2101') return;
+        const clone = template.clone(true);
+        clone.wheels = [];
+        const foundWheels = [];
+        clone.traverse((child) => {
+          if (child.isMesh && /wheel|tire|rim|koleso|disk/.test((child.name || '').toLowerCase())) {
+            foundWheels.push(child);
+          }
+        });
+        clone.wheels = foundWheels;
+        clone.userData.bodyMeshes = [];
+        clone.traverse((child) => {
+          if (child.isMesh) {
+            const n = (child.name || '').toLowerCase();
+            if (!/glass|window|lamp|light|head|tail|chrome|bumper|grill|tire|wheel/.test(n)) {
+              clone.userData.bodyMeshes.push(child);
+            }
+          }
+        });
+        applyColorToFbxCar(clone, colorHex);
+
+        if (slotName === 'showcase') {
+          if (showcaseCar) showcaseGroup.remove(showcaseCar);
+          showcaseCar = clone;
+          showcaseCar.position.set(0, 0, 0);
+          showcaseGroup.add(showcaseCar);
+        } else if (slotName === 'player' && currentScreen === 'race') {
+          const prevX = playerCar ? playerCar.position.x : 0;
+          const prevZ = playerCar ? playerCar.position.z : 2.2;
+          if (playerCar) raceGroup.remove(playerCar);
+          playerCar = clone;
+          playerCar.position.set(prevX, 0, prevZ);
+          raceGroup.add(playerCar);
+        }
+      });
+    }
+
     let showcaseCar = null;
     function rebuildShowcaseCar() {
       if (showcaseCar) showcaseGroup.remove(showcaseCar);
       showcaseCar = createZhiguli(state.colors[state.car], CAR_DATA[state.car].wagon);
       showcaseCar.position.set(0, 0, 0);
       showcaseGroup.add(showcaseCar);
+      if (state.car === '2101') {
+        attachFbxToCarSlot('showcase', state.colors['2101']);
+      }
     }
     rebuildShowcaseCar();
 
@@ -1306,6 +1435,9 @@
       playerCar = createZhiguli(state.colors[state.car], CAR_DATA[state.car].wagon);
       playerCar.position.set(0, 0, 2.2);
       raceGroup.add(playerCar);
+      if (state.car === '2101') {
+        attachFbxToCarSlot('player', state.colors['2101']);
+      }
 
       const oppIsWagon = !CAR_DATA[state.car].wagon;
       oppCar = createZhiguli('#3b5998', oppIsWagon);
