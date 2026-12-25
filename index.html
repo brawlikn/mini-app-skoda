@@ -1412,7 +1412,6 @@
       return wGroup;
     }
 
-    const chromeMatShared = new THREE.MeshStandardMaterial({ color: 0xe2e4e8, metalness: 0.92, roughness: 0.14 });
 
     function makeTireTexture() {
       const c = document.createElement('canvas');
@@ -1489,82 +1488,6 @@
     const plateRearTex = makeLicensePlateTexture('77 RUS');
     const dashTexShared = makeDashboardTexture();
     const chromeMatShared = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, metalness: 0.94, roughness: 0.12 });
-
-    function createWheelGroup(tireMat, rimMat, hubMat, radius = 0.33, width = 0.23) {
-      const wGroup = new THREE.Group();
-
-      // Tire carcass with tread texture
-      const tire = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, width, 36, 1, false),
-        tireMat
-      );
-      tire.rotation.x = Math.PI / 2;
-      tire.castShadow = true;
-      wGroup.add(tire);
-
-      // Raised shoulder ribs + whitewall rings
-      [-width * 0.44, width * 0.44].forEach(zPos => {
-        const rib = new THREE.Mesh(
-          new THREE.TorusGeometry(radius * 0.955, 0.022, 10, 36),
-          new THREE.MeshStandardMaterial({ color: 0x1a1a1d, roughness: 0.88 })
-        );
-        rib.position.z = zPos;
-        wGroup.add(rib);
-
-        const whitewall = new THREE.Mesh(
-          new THREE.TorusGeometry(radius * 0.78, 0.014, 8, 36),
-          new THREE.MeshStandardMaterial({ color: 0xdedbd4, roughness: 0.65 })
-        );
-        whitewall.position.z = zPos * 1.03;
-        wGroup.add(whitewall);
-      });
-
-      // Outer steel wheel lip + brake drum/disc inside
-      const lip = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.64, 0.03, 12, 32), rimMat);
-      lip.position.z = width * 0.51;
-      wGroup.add(lip);
-
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width * 1.02, 28), rimMat);
-      disc.rotation.x = Math.PI / 2;
-      wGroup.add(disc);
-
-      // Chrome hubcap + recessed center
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.51, width * 1.15, 28), rimMat);
-      cap.rotation.x = Math.PI / 2;
-      wGroup.add(cap);
-
-      const medallion = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.22, radius * 0.24, width * 1.26, 24), hubMat);
-      medallion.rotation.x = Math.PI / 2;
-      wGroup.add(medallion);
-
-      // 4 cooling slots + 4 lug bolts + valve stem
-      for (let i = 0; i < 4; i++) {
-        const angle = (i * Math.PI) / 2;
-        const slot = new THREE.Mesh(
-          new THREE.BoxGeometry(radius * 0.48, 0.046, width * 1.28),
-          new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.82 })
-        );
-        slot.position.set(Math.cos(angle) * radius * 0.34, Math.sin(angle) * radius * 0.34, 0);
-        slot.rotation.z = angle;
-        wGroup.add(slot);
-
-        const lugAngle = angle + Math.PI / 4;
-        const lug = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.02, 0.02, width * 1.32, 6),
-          chromeMatShared
-        );
-        lug.rotation.x = Math.PI / 2;
-        lug.position.set(Math.cos(lugAngle) * radius * 0.28, Math.sin(lugAngle) * radius * 0.28, 0);
-        wGroup.add(lug);
-      }
-
-      const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.05, 6), chromeMatShared);
-      valve.rotation.x = Math.PI / 2;
-      valve.position.set(radius * 0.56, 0, width * 0.54);
-      wGroup.add(valve);
-
-      return wGroup;
-    }
 
     function createZhiguli(colorHex, isWagon) {
       const car = new THREE.Group();
