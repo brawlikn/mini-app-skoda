@@ -6,8 +6,6 @@
   <title>Жигули Drag 3D — Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
   <style>
     :root {
       --bg-dark: #0f0b09;
@@ -220,6 +218,73 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
 
+    /* Garage Specs & Tuning */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .spec-item {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .spec-item span:first-child { color: var(--text-muted); }
+    .spec-item b { color: var(--text); font-weight: 700; }
+
+    .tuning-slots {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tuning-row {
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tuning-btn {
+      background: linear-gradient(135deg, #ff6b2b, #d63e18);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tuning-btn.installed {
+      background: rgba(46, 204, 113, 0.22);
+      border: 1px solid var(--ok);
+      color: var(--ok);
+    }
+
+    .cooldown-badge {
+      font-size: 11px;
+      color: var(--warn);
+      font-weight: 700;
+    }
+
     /* Garage */
     .car-tabs {
       display: grid;
@@ -360,6 +425,57 @@
     .lamp.green {
       background: #2ecc71;
       box-shadow: 0 0 18px #2ecc71;
+    }
+
+    /* Tachometer & Speedometer cluster */
+    .cluster-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .gauge-card {
+      background: radial-gradient(circle at 50% 35%, rgba(45, 36, 31, 0.92), rgba(14, 12, 11, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 8px 10px 10px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .gauge-svg {
+      width: 100%;
+      height: 76px;
+      display: block;
+    }
+
+    .gauge-readout {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: -6px;
+      padding: 0 4px;
+    }
+
+    .gauge-num {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .gauge-unit {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .gauge-needle {
+      transform-origin: 90px 82px;
+      transition: transform 0.05s linear;
     }
 
     .race-hud {
@@ -624,6 +740,7 @@
           <div class="stat-lbl">Запчастей</div>
         </div>
       </div>
+      <div id="specs-grid" class="specs-grid"></div>
       <div class="colors-row">
         <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Цвет кузова:</span>
         <div class="swatch-list" id="swatch-list"></div>
@@ -644,14 +761,44 @@
     </div>
 
     <div class="panel interactive">
+      <div class="cluster-row">
+        <div class="gauge-card">
+          <svg class="gauge-svg" viewBox="0 0 180 96">
+            <path d="M 18 82 A 72 72 0 0 1 162 82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="10" stroke-linecap="round" />
+            <path d="M 128 28 A 72 72 0 0 1 162 82" fill="none" stroke="#ff3b30" stroke-width="10" stroke-linecap="round" />
+            <text x="90" y="54" text-anchor="middle" fill="#b0a69f" font-size="10" font-weight="700">ТАХОМЕТР</text>
+            <g id="rpm-needle" class="gauge-needle" style="transform: rotate(-85deg);">
+              <line x1="90" y1="82" x2="90" y2="22" stroke="#ff6b2b" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="90" cy="82" r="6" fill="#f5f2ef" />
+            </g>
+          </svg>
+          <div class="gauge-readout">
+            <span id="hud-rpm" class="gauge-num">900</span>
+            <span class="gauge-unit">об/мин</span>
+          </div>
+        </div>
+
+        <div class="gauge-card">
+          <svg class="gauge-svg" viewBox="0 0 180 96">
+            <path d="M 18 82 A 72 72 0 0 1 162 82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="10" stroke-linecap="round" />
+            <path d="M 118 22 A 72 72 0 0 1 162 82" fill="none" stroke="#ff9f1c" stroke-width="10" stroke-linecap="round" />
+            <text x="90" y="54" text-anchor="middle" fill="#b0a69f" font-size="10" font-weight="700">СПИДОМЕТР</text>
+            <g id="speed-needle" class="gauge-needle" style="transform: rotate(-85deg);">
+              <line x1="90" y1="82" x2="90" y2="22" stroke="#2ecc71" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="90" cy="82" r="6" fill="#f5f2ef" />
+            </g>
+          </svg>
+          <div class="gauge-readout">
+            <span id="hud-speed" class="gauge-num">0</span>
+            <span class="gauge-unit">км/ч</span>
+          </div>
+        </div>
+      </div>
+
       <div class="race-hud">
         <div class="race-metric">
           <div id="hud-dist" class="val">0 м</div>
           <div class="lbl">Из 400 м</div>
-        </div>
-        <div class="race-metric">
-          <div id="hud-speed" class="val">0</div>
-          <div class="lbl">км/ч</div>
         </div>
         <div class="race-metric">
           <div id="hud-gear" class="val">1</div>
@@ -694,8 +841,8 @@
           <span>🗑️</span> Свалка
         </button>
 
-        <button class="map-node locked" style="left:73%; top:42%;" onclick="openLockedTuning()">
-          <span>🔒</span> Тюнинг
+        <button class="map-node" style="left:73%; top:42%;" onclick="goScreen('tuning')">
+          <span>🔧</span> Тюнинг
         </button>
       </div>
 
@@ -706,7 +853,30 @@
         </div>
       </div>
 
-      <button class="btn-action" onclick="searchJunkyard()">Искать запчасти на свалке</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+        <span style="color:var(--text-muted);">Доступ к свалке:</span>
+        <span id="junkyard-cooldown" class="cooldown-badge">Готово</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button id="btn-junkyard" class="btn-action" onclick="searchJunkyard()">Свалка (12ч)</button>
+        <button class="btn-action" style="background:linear-gradient(135deg,#2e86c1,#1f618d);" onclick="goScreen('tuning')">Открыть Тюнинг</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 4B. TUNING -->
+  <div id="screen-tuning" class="screen">
+    <div class="panel interactive">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:16px; font-weight:800;">Тюнинг — <span id="tuning-car-name">ВАЗ 2101</span></span>
+        <span id="tuning-hp-bonus" style="font-size:12px; color:var(--ok); font-weight:700;">+0 л.с.</span>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+        Устанавливайте запчасти, найденные на свалке (индивидуально для выбранной машины):
+      </div>
+      <div id="tuning-slots" class="tuning-slots"></div>
+      <button class="btn-action" onclick="goScreen('garage')">Проверить в Гараже</button>
     </div>
   </div>
 
@@ -773,24 +943,65 @@
     }
 
     // Persistent State
+    const JUNKYARD_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+
     const DEFAULT_STATE = {
       car: '2101',
       colors: { '2101': '#d9381e', '2102': '#e6b800' },
       coins: 100,
       parts: [],
+      installed: { '2101': [], '2102': [] },
+      lastJunkyardAt: 0,
       sound: true,
       highGfx: true
     };
 
     let state = JSON.parse(localStorage.getItem('zhiguli_state') || 'null') || { ...DEFAULT_STATE };
+    if (!state.installed) state.installed = { '2101': [], '2102': [] };
+    if (!state.lastJunkyardAt) state.lastJunkyardAt = 0;
+
     function saveState() {
       localStorage.setItem('zhiguli_state', JSON.stringify(state));
       updateHUD();
     }
 
     const CAR_DATA = {
-      '2101': { name: 'ВАЗ 2101', baseHp: 64, baseAccel: 1.0, wagon: false },
-      '2102': { name: 'ВАЗ 2102', baseHp: 64, baseAccel: 0.94, wagon: true }
+      '2101': {
+        name: 'ВАЗ 2101',
+        baseHp: 64,
+        baseAccel: 1.0,
+        wagon: false,
+        specs: {
+          'Кузов': 'Седан, 4 дв.',
+          'Двигатель': '1.2 л (1198 см³)',
+          'Мощность': '64 л.с. / 5600 об',
+          'Момент': '89 Н·м / 3400 об',
+          'КПП': '4-ст. механика',
+          'Привод': 'Задний (4.3)',
+          'Масса': '955 кг',
+          'Бак / Багажник': '39 л / 325 л',
+          '0–100 км/ч': '20.0–22.0 с',
+          'Макс. скорость': '140–142 км/ч'
+        }
+      },
+      '2102': {
+        name: 'ВАЗ 2102',
+        baseHp: 69,
+        baseAccel: 0.96,
+        wagon: true,
+        specs: {
+          'Кузов': 'Универсал, 5 дв.',
+          'Двигатель': '1.3 л (1294 см³)',
+          'Мощность': '69 л.с. / 5600 об',
+          'Момент': '96 Н·м / 3400 об',
+          'КПП': '4-ст. механика',
+          'Привод': 'Задний (4.3)',
+          'Масса': '1020 кг',
+          'Бак / Багажник': '45 л / 345–1345 л',
+          '0–100 км/ч': '20.0 с',
+          'Макс. скорость': '145 км/ч'
+        }
+      }
     };
 
     const JUNKYARD_PARTS = [
@@ -833,9 +1044,79 @@
       } catch (e) {}
     }
 
+    function getInstalledParts() {
+      const ids = state.installed[state.car] || [];
+      return state.parts.filter(p => ids.includes(p.id));
+    }
+
     function getTotalHp() {
-      const bonus = state.parts.reduce((sum, p) => sum + p.hp, 0);
+      const bonus = getInstalledParts().reduce((sum, p) => sum + p.hp, 0);
       return CAR_DATA[state.car].baseHp + bonus;
+    }
+
+    function formatRemaining(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function updateJunkyardCooldownUI() {
+      const rem = (state.lastJunkyardAt + JUNKYARD_COOLDOWN_MS) - Date.now();
+      const badge = document.getElementById('junkyard-cooldown');
+      const btn = document.getElementById('btn-junkyard');
+      if (!badge || !btn) return;
+      if (rem > 0) {
+        badge.textContent = formatRemaining(rem);
+        btn.disabled = true;
+      } else {
+        badge.textContent = 'Готово';
+        btn.disabled = false;
+      }
+    }
+
+    function toggleInstallPart(partId) {
+      const arr = state.installed[state.car] || [];
+      const idx = arr.indexOf(partId);
+      if (idx >= 0) arr.splice(idx, 1);
+      else arr.push(partId);
+      state.installed[state.car] = arr;
+      saveState();
+      beep(540, 0.12, 'triangle');
+    }
+
+    function renderTuning() {
+      const nameEl = document.getElementById('tuning-car-name');
+      const bonusEl = document.getElementById('tuning-hp-bonus');
+      const slotsEl = document.getElementById('tuning-slots');
+      if (!nameEl || !bonusEl || !slotsEl) return;
+
+      const inst = getInstalledParts();
+      const bonus = inst.reduce((s, p) => s + p.hp, 0);
+      nameEl.textContent = CAR_DATA[state.car].name;
+      bonusEl.textContent = `+${bonus} л.с.`;
+
+      if (state.parts.length === 0) {
+        slotsEl.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px;">На складе пока нет деталей. Съездите на Свалку.</div>';
+        return;
+      }
+
+      const instIds = state.installed[state.car] || [];
+      slotsEl.innerHTML = state.parts.map(p => {
+        const isOn = instIds.includes(p.id);
+        return `
+          <div class="tuning-row">
+            <div>
+              <div style="font-size:13px; font-weight:700;">${p.name}</div>
+              <div style="font-size:11px; color:var(--text-muted);">+${p.hp} л.с. к разгону</div>
+            </div>
+            <button class="tuning-btn ${isOn ? 'installed' : ''}" onclick="toggleInstallPart('${p.id}')">
+              ${isOn ? '✓ Установлено' : 'Установить'}
+            </button>
+          </div>
+        `;
+      }).join('');
     }
 
     function updateHUD() {
@@ -845,11 +1126,17 @@
       document.getElementById('tab-2102').classList.toggle('active', state.car === '2102');
 
       const hp = getTotalHp();
-      const est = Math.max(11.2, 18.2 - (hp - 64) * 0.085 - (state.car === '2101' ? 0.35 : 0));
+      const est = Math.max(11.2, 18.4 - (hp - 64) * 0.085 - (state.car === '2101' ? 0.35 : 0));
       document.getElementById('stat-hp').textContent = `${hp} л.с.`;
       document.getElementById('stat-acc').textContent = `${est.toFixed(1)} с`;
-      document.getElementById('stat-parts').textContent = state.parts.length;
+      document.getElementById('stat-parts').textContent = `${getInstalledParts().length}/${state.parts.length}`;
       document.getElementById('map-parts-count').textContent = state.parts.length;
+
+      const specsGrid = document.getElementById('specs-grid');
+      if (specsGrid) {
+        const entries = Object.entries(CAR_DATA[state.car].specs);
+        specsGrid.innerHTML = entries.map(([k, v]) => `<div class="spec-item"><span>${k}</span><b>${v}</b></div>`).join('');
+      }
 
       const list = document.getElementById('parts-list');
       if (state.parts.length === 0) {
@@ -866,6 +1153,8 @@
       gfxBtn.textContent = state.highGfx ? 'ВЫСОКОЕ' : 'НИЗКОЕ';
       gfxBtn.classList.toggle('on', state.highGfx);
 
+      updateJunkyardCooldownUI();
+      renderTuning();
       renderSwatches();
     }
 
@@ -892,11 +1181,17 @@
     }
 
     function searchJunkyard() {
+      const rem = (state.lastJunkyardAt + JUNKYARD_COOLDOWN_MS) - Date.now();
+      if (rem > 0) {
+        showToast(`На свалку можно раз в 12 часов. Осталось: ${formatRemaining(rem)}`);
+        return;
+      }
+      state.lastJunkyardAt = Date.now();
       const missing = JUNKYARD_PARTS.filter(p => !state.parts.some(sp => sp.id === p.id));
       if (missing.length === 0) {
-        state.coins += 25;
+        state.coins += 45;
         saveState();
-        showToast('Все редкие детали уже найдены! Продан металлолом: +25 монет');
+        showToast('Все детали уже на складе! Сдан металлолом: +45 монет');
         return;
       }
       const found = missing[Math.floor(Math.random() * missing.length)];
@@ -944,6 +1239,41 @@
     container.appendChild(renderer.domElement);
 
     // Lights
+    // Procedural studio environment map for realistic chrome & paint reflections
+    (function setupEnv() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x161210);
+
+      const strip1 = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 3),
+        new THREE.MeshBasicMaterial({ color: 0xfff3e6, side: THREE.DoubleSide })
+      );
+      strip1.position.set(0, 8, 6);
+      strip1.rotation.x = Math.PI / 2.4;
+      envScene.add(strip1);
+
+      const strip2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 2.5),
+        new THREE.MeshBasicMaterial({ color: 0xff7b3b, side: THREE.DoubleSide })
+      );
+      strip2.position.set(-9, 4, -4);
+      strip2.lookAt(0, 1, 0);
+      envScene.add(strip2);
+
+      const strip3 = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 2.5),
+        new THREE.MeshBasicMaterial({ color: 0x9ec5ff, side: THREE.DoubleSide })
+      );
+      strip3.position.set(9, 5, -4);
+      strip3.lookAt(0, 1, 0);
+      envScene.add(strip3);
+
+      const rt = pmrem.fromScene(envScene, 0.04);
+      scene.environment = rt.texture;
+      pmrem.dispose();
+    })();
+
     const ambient = new THREE.AmbientLight(0xffeadb, 0.65);
     scene.add(ambient);
 
@@ -959,6 +1289,49 @@
     // Showcase Group (Menu + Garage)
     const showcaseGroup = new THREE.Group();
     scene.add(showcaseGroup);
+
+    // Garage workshop interior (walls, floor, workbench, tool rack, overhead lamps)
+    (function buildGarageWorkshop() {
+      const floorGeo = new THREE.PlaneGeometry(24, 24);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1d, roughness: 0.85, metalness: 0.15 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.37;
+      floor.receiveShadow = true;
+      showcaseGroup.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x242120, roughness: 0.9 });
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(22, 7.5, 0.3), wallMat);
+      backWall.position.set(0, 3.3, -7.2);
+      showcaseGroup.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7.5, 16), wallMat);
+      leftWall.position.set(-10.5, 3.3, 0);
+      showcaseGroup.add(leftWall);
+
+      const rightWall = leftWall.clone();
+      rightWall.position.x = 10.5;
+      showcaseGroup.add(rightWall);
+
+      // Workbench + red tool cabinet
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 1.1), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.75 }));
+      bench.position.set(-2.6, 0.65, -6.3);
+      showcaseGroup.add(bench);
+
+      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 0.95), new THREE.MeshStandardMaterial({ color: 0x9e2318, metalness: 0.4, roughness: 0.45 }));
+      cabinet.position.set(3.8, 0.45, -6.3);
+      showcaseGroup.add(cabinet);
+
+      // Overhead shop lamps
+      [-3.5, 3.5].forEach(lx => {
+        const lampHousing = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.12, 0.45), new THREE.MeshStandardMaterial({ color: 0x333, metalness: 0.7 }));
+        lampHousing.position.set(lx, 5.8, -1.5);
+        showcaseGroup.add(lampHousing);
+        const tube = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.05, 0.25), new THREE.MeshBasicMaterial({ color: 0xfff3dc }));
+        tube.position.set(lx, 5.73, -1.5);
+        showcaseGroup.add(tube);
+      });
+    })();
 
     const podiumGeo = new THREE.CylinderGeometry(3.6, 4.0, 0.35, 48);
     const podiumMat = new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.6, roughness: 0.25 });
@@ -1041,216 +1414,534 @@
 
     const chromeMatShared = new THREE.MeshStandardMaterial({ color: 0xe2e4e8, metalness: 0.92, roughness: 0.14 });
 
+    function makeTireTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#141416';
+      ctx.fillRect(0, 0, 256, 256);
+      // Tread blocks along strip
+      ctx.fillStyle = '#26262a';
+      for (let y = 0; y < 256; y += 16) {
+        ctx.fillRect(16, y, 52, 10);
+        ctx.fillRect(80, y + 6, 44, 10);
+        ctx.fillRect(136, y, 44, 10);
+        ctx.fillRect(190, y + 6, 50, 10);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 6);
+      return tex;
+    }
+
+    function makeLicensePlateTexture(text) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f4f5f7';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, 492, 108);
+      ctx.fillStyle = '#111';
+      ctx.font = 'bold 58px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 240, 68);
+      ctx.fillStyle = '#0d47a1';
+      ctx.fillRect(410, 22, 82, 84);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('RUS', 451, 90);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeDashboardTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#181514';
+      ctx.fillRect(0, 0, 512, 128);
+      // Woodgrain trim strip
+      ctx.fillStyle = '#4a2917';
+      ctx.fillRect(16, 18, 480, 22);
+      // Gauges
+      [110, 210, 310].forEach((x, idx) => {
+        ctx.beginPath();
+        ctx.arc(x, 76, 32, 0, Math.PI * 2);
+        ctx.fillStyle = '#0d0d0f';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#cfd4da';
+        ctx.stroke();
+        ctx.strokeStyle = idx === 1 ? '#ff5722' : '#fff';
+        ctx.beginPath();
+        ctx.moveTo(x, 76);
+        ctx.lineTo(x + 18, 56);
+        ctx.stroke();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    const tireTexShared = makeTireTexture();
+    const plateFrontTex = makeLicensePlateTexture('А 101 УУ');
+    const plateRearTex = makeLicensePlateTexture('77 RUS');
+    const dashTexShared = makeDashboardTexture();
+    const chromeMatShared = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, metalness: 0.94, roughness: 0.12 });
+
+    function createWheelGroup(tireMat, rimMat, hubMat, radius = 0.33, width = 0.23) {
+      const wGroup = new THREE.Group();
+
+      // Tire carcass with tread texture
+      const tire = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, width, 36, 1, false),
+        tireMat
+      );
+      tire.rotation.x = Math.PI / 2;
+      tire.castShadow = true;
+      wGroup.add(tire);
+
+      // Raised shoulder ribs + whitewall rings
+      [-width * 0.44, width * 0.44].forEach(zPos => {
+        const rib = new THREE.Mesh(
+          new THREE.TorusGeometry(radius * 0.955, 0.022, 10, 36),
+          new THREE.MeshStandardMaterial({ color: 0x1a1a1d, roughness: 0.88 })
+        );
+        rib.position.z = zPos;
+        wGroup.add(rib);
+
+        const whitewall = new THREE.Mesh(
+          new THREE.TorusGeometry(radius * 0.78, 0.014, 8, 36),
+          new THREE.MeshStandardMaterial({ color: 0xdedbd4, roughness: 0.65 })
+        );
+        whitewall.position.z = zPos * 1.03;
+        wGroup.add(whitewall);
+      });
+
+      // Outer steel wheel lip + brake drum/disc inside
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.64, 0.03, 12, 32), rimMat);
+      lip.position.z = width * 0.51;
+      wGroup.add(lip);
+
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width * 1.02, 28), rimMat);
+      disc.rotation.x = Math.PI / 2;
+      wGroup.add(disc);
+
+      // Chrome hubcap + recessed center
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.51, width * 1.15, 28), rimMat);
+      cap.rotation.x = Math.PI / 2;
+      wGroup.add(cap);
+
+      const medallion = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.22, radius * 0.24, width * 1.26, 24), hubMat);
+      medallion.rotation.x = Math.PI / 2;
+      wGroup.add(medallion);
+
+      // 4 cooling slots + 4 lug bolts + valve stem
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        const slot = new THREE.Mesh(
+          new THREE.BoxGeometry(radius * 0.48, 0.046, width * 1.28),
+          new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.82 })
+        );
+        slot.position.set(Math.cos(angle) * radius * 0.34, Math.sin(angle) * radius * 0.34, 0);
+        slot.rotation.z = angle;
+        wGroup.add(slot);
+
+        const lugAngle = angle + Math.PI / 4;
+        const lug = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.02, 0.02, width * 1.32, 6),
+          chromeMatShared
+        );
+        lug.rotation.x = Math.PI / 2;
+        lug.position.set(Math.cos(lugAngle) * radius * 0.28, Math.sin(lugAngle) * radius * 0.28, 0);
+        wGroup.add(lug);
+      }
+
+      const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.05, 6), chromeMatShared);
+      valve.rotation.x = Math.PI / 2;
+      valve.position.set(radius * 0.56, 0, width * 0.54);
+      wGroup.add(valve);
+
+      return wGroup;
+    }
+
     function createZhiguli(colorHex, isWagon) {
       const car = new THREE.Group();
 
       const bodyMat = new THREE.MeshStandardMaterial({
         color: colorHex,
-        metalness: 0.58,
-        roughness: 0.24
+        metalness: 0.68,
+        roughness: 0.18,
+        envMapIntensity: 1.35
       });
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0x202226, metalness: 0.35, roughness: 0.55 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x191b1e, metalness: 0.32, roughness: 0.62 });
       const chromeMat = chromeMatShared;
       const glassMat = new THREE.MeshStandardMaterial({
-        color: 0x16222c,
-        metalness: 0.9,
-        roughness: 0.08,
+        color: 0x101d26,
+        metalness: 0.94,
+        roughness: 0.05,
         transparent: true,
-        opacity: 0.84
+        opacity: 0.74,
+        envMapIntensity: 1.6
       });
-      const interiorMat = new THREE.MeshStandardMaterial({ color: 0x2b1d17, roughness: 0.85 });
-      const tireMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 });
-      const hubMat = new THREE.MeshStandardMaterial({ color: 0xc94a28, metalness: 0.65, roughness: 0.3 });
-      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff5cc });
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0x3d2419, roughness: 0.8 });
+      const tireMat = new THREE.MeshStandardMaterial({ map: tireTexShared, roughness: 0.88 });
+      const hubMat = new THREE.MeshStandardMaterial({ color: 0xc93b22, metalness: 0.68, roughness: 0.26 });
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
       const tailMat = new THREE.MeshBasicMaterial({ color: 0xd91e18 });
       const amberMat = new THREE.MeshBasicMaterial({ color: 0xff9f1c });
 
-      // Wheel arches (darkened cutouts)
-      const archCoords = [
-        [1.28, 0.32, 0.77], [1.28, 0.32, -0.77],
-        [-1.25, 0.32, 0.77], [-1.25, 0.32, -0.77]
-      ];
-      archCoords.forEach(([x, y, z]) => {
-        const arch = new THREE.Mesh(
-          new THREE.TorusGeometry(0.37, 0.055, 10, 22, Math.PI),
-          trimMat
-        );
-        arch.position.set(x, y, z > 0 ? 0.76 : -0.76);
-        car.add(arch);
-      });
+      // Sculpted body side profile via ExtrudeGeometry
+      const profile = new THREE.Shape();
+      profile.moveTo(-2.04, 0.38);
+      profile.lineTo(2.04, 0.38);
+      profile.lineTo(2.06, 0.82);
+      profile.lineTo(1.22, 0.93);
+      profile.lineTo(0.86, 0.95);
+      profile.lineTo(-1.42, 0.93);
+      profile.lineTo(-2.04, 0.86);
+      profile.closePath();
 
-      // Lower chassis / rocker sills
-      const sill = new THREE.Mesh(new THREE.BoxGeometry(3.88, 0.14, 1.66), trimMat);
-      sill.position.set(0, 0.34, 0);
+      const bodyGeo = new THREE.ExtrudeGeometry(profile, {
+        depth: 1.56,
+        bevelEnabled: true,
+        bevelThickness: 0.055,
+        bevelSize: 0.038,
+        bevelSegments: 4
+      });
+      bodyGeo.translate(0, 0, -0.78);
+      const lowerBody = new THREE.Mesh(bodyGeo, bodyMat);
+      lowerBody.castShadow = true;
+      lowerBody.receiveShadow = true;
+      car.add(lowerBody);
+
+      // Undercarriage & rocker sills + mudflaps
+      const underTray = new THREE.Mesh(new THREE.BoxGeometry(3.76, 0.08, 1.50), new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.95 }));
+      underTray.position.set(0, 0.25, 0);
+      car.add(underTray);
+
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(3.84, 0.12, 1.66), trimMat);
+      sill.position.set(0, 0.33, 0);
       car.add(sill);
 
-      // Main lower body (sculpted slightly with hood & trunk bevels)
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(4.06, 0.50, 1.64), bodyMat);
-      lower.position.set(0, 0.63, 0);
-      lower.castShadow = true;
-      lower.receiveShadow = true;
-      car.add(lower);
+      [-0.78, 0.78].forEach(z => {
+        [-1.78, 1.78].forEach(x => {
+          const flap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.23, 0.23), trimMat);
+          flap.position.set(x, 0.29, z);
+          car.add(flap);
+        });
+      });
 
-      // Hood & front fender crown
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.10, 1.56), bodyMat);
-      hood.position.set(1.42, 0.90, 0);
-      hood.rotation.z = -0.04;
-      hood.castShadow = true;
-      car.add(hood);
+      // Wheel arch liners + chrome eyebrows
+      const archCoords = [
+        [1.28, 0.33, 0.84], [1.28, 0.33, -0.84],
+        [-1.25, 0.33, 0.84], [-1.25, 0.33, -0.84]
+      ];
+      archCoords.forEach(([x, y, z]) => {
+        const liner = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.055, 10, 26, Math.PI), trimMat);
+        liner.position.set(x, y, z > 0 ? 0.81 : -0.81);
+        car.add(liner);
 
-      // Side beltline chrome molding
-      [-0.835, 0.835].forEach(z => {
+        const brow = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.019, 8, 26, Math.PI), chromeMat);
+        brow.position.set(x, y, z > 0 ? 0.848 : -0.848);
+        car.add(brow);
+      });
+
+      // Hood details: crease, latch, cowl vent, wipers, washer nozzles
+      const hoodCrease = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.025, 0.08), bodyMat);
+      hoodCrease.position.set(1.45, 0.96, 0);
+      car.add(hoodCrease);
+
+      const cowlVent = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.032, 1.26), trimMat);
+      cowlVent.position.set(0.84, 0.97, 0);
+      car.add(cowlVent);
+
+      [-0.36, 0.34].forEach(z => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.34), trimMat);
+        arm.position.set(0.86, 1.01, z);
+        arm.rotation.y = 0.28;
+        car.add(arm);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.018, 0.42), trimMat);
+        blade.position.set(0.92, 1.02, z + (z > 0 ? 0.04 : -0.04));
+        blade.rotation.y = 0.28;
+        car.add(blade);
+      });
+
+      // Interior: floor, dash, gauges, seats, headrests, steering wheel + column + shift lever, rearview mirror
+      const cabinLength = isWagon ? 2.82 : 1.94;
+      const cabinX = isWagon ? -0.46 : -0.18;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(cabinLength - 0.16, 0.08, 1.40), trimMat);
+      floor.position.set(cabinX, 0.92, 0);
+      car.add(floor);
+
+      const dash = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.24, 1.38),
+        new THREE.MeshStandardMaterial({ map: dashTexShared, roughness: 0.72 })
+      );
+      dash.position.set(cabinX + cabinLength * 0.40, 1.08, 0);
+      car.add(dash);
+
+      const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.18), trimMat);
+      consoleBox.position.set(cabinX + 0.36, 0.99, 0);
+      car.add(consoleBox);
+
+      const shifter = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.18, 8), chromeMat);
+      shifter.position.set(cabinX + 0.44, 1.08, 0);
+      shifter.rotation.z = -0.2;
+      car.add(shifter);
+
+      // Front & rear seats with bolsters
+      [-0.38, 0.38].forEach(z => {
+        const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.44), seatMat);
+        seatBase.position.set(cabinX + 0.12, 1.02, z);
+        car.add(seatBase);
+
+        const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.44), seatMat);
+        seatBack.position.set(cabinX - 0.08, 1.23, z);
+        seatBack.rotation.z = 0.14;
+        car.add(seatBack);
+
+        const bolsterL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.40, 0.06), seatMat);
+        bolsterL.position.set(cabinX - 0.05, 1.23, z - 0.20);
+        car.add(bolsterL);
+        const bolsterR = bolsterL.clone();
+        bolsterR.position.z = z + 0.20;
+        car.add(bolsterR);
+      });
+
+      // Steering wheel + hub + spokes + column
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.32, 10), trimMat);
+      col.rotation.z = Math.PI / 2 - 0.22;
+      col.position.set(cabinX + cabinLength * 0.35, 1.14, 0.38);
+      car.add(col);
+
+      const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 8, 22), trimMat);
+      wheelRing.position.set(cabinX + cabinLength * 0.29, 1.12, 0.38);
+      wheelRing.rotation.y = Math.PI / 2 - 0.22;
+      car.add(wheelRing);
+
+      // Rearview mirror inside cabin
+      const rvMirror = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.20), trimMat);
+      rvMirror.position.set(cabinX + cabinLength * 0.44, 1.36, 0);
+      car.add(rvMirror);
+
+      // Roof, gutters, wagon rails
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(cabinLength, 0.085, 1.44), bodyMat);
+      roof.position.set(cabinX, 1.45, 0);
+      roof.castShadow = true;
+      car.add(roof);
+
+      [-0.73, 0.73].forEach(z => {
+        const gutter = new THREE.Mesh(new THREE.BoxGeometry(cabinLength + 0.06, 0.03, 0.03), chromeMat);
+        gutter.position.set(cabinX, 1.43, z);
+        car.add(gutter);
+      });
+
+      if (isWagon) {
+        // Classic 2102 roof rack: longitudinal rails, crossbars, rubber feet & rear spoiler lip
+        [-0.54, 0.54].forEach(z => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.04, 0.045), chromeMat);
+          rail.position.set(-0.48, 1.53, z);
+          car.add(rail);
+
+          [-1.42, -0.48, 0.46].forEach(x => {
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.09), trimMat);
+            foot.position.set(x, 1.49, z);
+            car.add(foot);
+          });
+        });
+
+        [-1.36, -0.48, 0.40].forEach(x => {
+          const cross = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.032, 1.24), chromeMat);
+          cross.position.set(x, 1.56, 0);
+          car.add(cross);
+        });
+
+        // Rear wagon hatch frame, handle, wiper & top deflection lip
+        const hatchLip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 1.44), bodyMat);
+        hatchLip.position.set(-1.96, 1.47, 0);
+        hatchLip.rotation.z = 0.22;
+        car.add(hatchLip);
+
+        const hatchHandle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.26), chromeMat);
+        hatchHandle.position.set(-2.08, 0.86, 0);
+        car.add(hatchHandle);
+
+        const rearWiperArm = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.34), trimMat);
+        rearWiperArm.position.set(-2.06, 1.12, 0.14);
+        rearWiperArm.rotation.x = 0.35;
+        car.add(rearWiperArm);
+
+        // Rear cargo side windows divider (classic 2102 quarter pillar)
+        [-0.75, 0.75].forEach(z => {
+          const qPillar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.04), bodyMat);
+          qPillar.position.set(-1.42, 1.20, z);
+          car.add(qPillar);
+        });
+      }
+
+      // Glasshouse
+      const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(cabinLength - 0.16, 0.42, 1.48), glassMat);
+      sideGlass.position.set(cabinX, 1.20, 0);
+      car.add(sideGlass);
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.49, 1.38), glassMat);
+      windshield.position.set(cabinX + cabinLength * 0.5 + 0.14, 1.19, 0);
+      windshield.rotation.z = -0.34;
+      car.add(windshield);
+
+      const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.47, 1.36), glassMat);
+      rearGlass.position.set(cabinX - cabinLength * 0.5 - (isWagon ? 0.02 : 0.14), 1.19, 0);
+      rearGlass.rotation.z = isWagon ? -0.06 : 0.34;
+      car.add(rearGlass);
+
+      // Side moldings, seams, handles, locks, mirrors, side repeaters
+      [-0.84, 0.84].forEach(z => {
+        const side = z > 0 ? 1 : -1;
         const molding = new THREE.Mesh(new THREE.BoxGeometry(3.98, 0.045, 0.03), chromeMat);
         molding.position.set(0, 0.84, z);
         car.add(molding);
 
-        // Door handles
-        [0.24, -0.56].forEach(x => {
-          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.05), chromeMat);
-          handle.position.set(x, 0.78, z > 0 ? 0.85 : -0.85);
-          car.add(handle);
+        [0.64, -0.18, -0.96].forEach(x => {
+          const seam = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.48, 0.02), trimMat);
+          seam.position.set(x, 0.64, side * 0.835);
+          car.add(seam);
         });
 
-        // Side mirrors (classic round/rectangular chrome)
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.14), chromeMat);
-        arm.position.set(0.66, 1.02, z > 0 ? 0.84 : -0.84);
+        [0.24, -0.56].forEach(x => {
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.038, 0.055), chromeMat);
+          handle.position.set(x, 0.78, side * 0.855);
+          car.add(handle);
+          const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.02, 8), trimMat);
+          lock.rotation.x = Math.PI / 2;
+          lock.position.set(x + 0.06, 0.78, side * 0.865);
+          car.add(lock);
+        });
+
+        // Side turn repeater
+        const repeater = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.02), amberMat);
+        repeater.position.set(1.52, 0.78, side * 0.845);
+        car.add(repeater);
+
+        // Mirrors
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.16), chromeMat);
+        arm.position.set(0.66, 1.03, side * 0.84);
         car.add(arm);
-        const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.14), chromeMat);
-        mirror.position.set(0.64, 1.04, z > 0 ? 0.94 : -0.94);
-        car.add(mirror);
+        const mirrorHousing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.15), chromeMat);
+        mirrorHousing.position.set(0.64, 1.05, side * 0.96);
+        car.add(mirrorHousing);
+        const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.10), glassMat);
+        mirrorGlass.position.set(0.705, 1.05, side * 0.96);
+        mirrorGlass.rotation.y = Math.PI / 2;
+        car.add(mirrorGlass);
       });
 
-      // Interior cabin core (visible through glass)
-      const cabinLength = isWagon ? 2.78 : 1.92;
-      const cabinX = isWagon ? -0.46 : -0.18;
-
-      const interior = new THREE.Mesh(
-        new THREE.BoxGeometry(cabinLength - 0.22, 0.34, 1.34),
-        interiorMat
-      );
-      interior.position.set(cabinX, 1.04, 0);
-      car.add(interior);
-
-      // Steering wheel
-      const steering = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.022, 8, 18), trimMat);
-      steering.position.set(cabinX + cabinLength * 0.28, 1.06, 0.34);
-      steering.rotation.y = Math.PI / 2 - 0.25;
-      car.add(steering);
-
-      // Roof & pillars (2101 sedan vs 2102 wagon)
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(cabinLength, 0.09, 1.44), bodyMat);
-      roof.position.set(cabinX, 1.43, 0);
-      roof.castShadow = true;
-      car.add(roof);
-
-      // Roof rack rails on 2102 wagon
-      if (isWagon) {
-        [-0.54, 0.54].forEach(z => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.04, 0.04), chromeMat);
-          rail.position.set(-0.48, 1.50, z);
-          car.add(rail);
-        });
-      }
-
-      // Glasshouse (windshield, side windows, rear glass)
-      const sideGlass = new THREE.Mesh(
-        new THREE.BoxGeometry(cabinLength - 0.14, 0.42, 1.48),
-        glassMat
-      );
-      sideGlass.position.set(cabinX, 1.18, 0);
-      car.add(sideGlass);
-
-      // Windshield & rear window angled panes
-      const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 1.38), glassMat);
-      windshield.position.set(cabinX + cabinLength * 0.5 + 0.14, 1.16, 0);
-      windshield.rotation.z = -0.34;
-      car.add(windshield);
-
-      const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 1.36), glassMat);
-      rearGlass.position.set(cabinX - cabinLength * 0.5 - (isWagon ? 0.02 : 0.14), 1.16, 0);
-      rearGlass.rotation.z = isWagon ? -0.06 : 0.34;
-      car.add(rearGlass);
-
-      // B-pillar / C-pillar accents
-      const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.48, 1.50), bodyMat);
-      bPillar.position.set(cabinX + 0.08, 1.18, 0);
-      car.add(bPillar);
-
-      // Front grille + chrome surround + 2101 round headlights + amber turn signals
-      const grilleFrame = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.31, 1.24), chromeMat);
-      grilleFrame.position.set(2.04, 0.65, 0);
+      // Grille, slats, badge, headlights with inner reflectors, amber turn signals
+      const grilleFrame = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.32, 1.26), chromeMat);
+      grilleFrame.position.set(2.07, 0.65, 0);
       car.add(grilleFrame);
 
-      const grilleInner = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 1.14), trimMat);
-      grilleInner.position.set(2.045, 0.65, 0);
+      const grilleInner = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.25, 1.16), trimMat);
+      grilleInner.position.set(2.075, 0.65, 0);
       car.add(grilleInner);
 
-      // Vertical grille slats
-      for (let i = -4; i <= 4; i++) {
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.24, 0.025), chromeMat);
-        slat.position.set(2.05, 0.65, i * 0.12);
+      for (let i = -5; i <= 5; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.25, 0.022), chromeMat);
+        slat.position.set(2.08, 0.65, i * 0.10);
         car.add(slat);
       }
 
-      // Emblem badge
-      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.14), chromeMat);
-      badge.position.set(2.055, 0.66, 0);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.15), chromeMat);
+      badge.position.set(2.088, 0.66, 0);
       car.add(badge);
 
       [-0.58, 0.58].forEach(z => {
-        const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.09, 20), chromeMat);
+        const side = z > 0 ? 1 : -1;
+        const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.10, 26), chromeMat);
         bezel.rotation.z = Math.PI / 2;
-        bezel.position.set(2.05, 0.66, z);
+        bezel.position.set(2.08, 0.66, z);
         car.add(bezel);
 
-        const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.10, 20), lampMat);
+        const reflector = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.132, 0.105, 24), chromeMat);
+        reflector.rotation.z = Math.PI / 2;
+        reflector.position.set(2.084, 0.66, z);
+        car.add(reflector);
+
+        const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.11, 24), lampMat);
         hl.rotation.z = Math.PI / 2;
-        hl.position.set(2.055, 0.66, z);
+        hl.position.set(2.09, 0.66, z);
         car.add(hl);
 
-        const turn = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.14), amberMat);
-        turn.position.set(2.05, 0.48, z > 0 ? 0.74 : -0.74);
+        const turn = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.115, 0.15), amberMat);
+        turn.position.set(2.08, 0.48, side * 0.74);
         car.add(turn);
 
         // Rear tail light cluster
-        const tlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.21, 0.44), trimMat);
-        tlHousing.position.set(-2.04, 0.69, z);
-        car.add(tlHousing);
+        const tlRim = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.23, 0.46), chromeMat);
+        tlRim.position.set(-2.07, 0.69, z);
+        car.add(tlRim);
 
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.17, 0.30), tailMat);
-        tl.position.set(-2.045, 0.69, z - (z > 0 ? 0.04 : -0.04));
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.18, 0.30), tailMat);
+        tl.position.set(-2.076, 0.69, z - side * 0.04);
         car.add(tl);
 
-        const reverseLamp = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.17, 0.10), lampMat);
-        reverseLamp.position.set(-2.045, 0.69, z + (z > 0 ? 0.15 : -0.15));
+        const reverseLamp = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.18, 0.10), lampMat);
+        reverseLamp.position.set(-2.076, 0.69, z + side * 0.15);
         car.add(reverseLamp);
       });
 
-      // Chrome bumpers with brackets
-      const fBumper = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 1.76), chromeMat);
-      fBumper.position.set(2.11, 0.43, 0);
+      // License plates
+      const plateF = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.14),
+        new THREE.MeshBasicMaterial({ map: plateFrontTex })
+      );
+      plateF.position.set(2.13, 0.44, 0);
+      plateF.rotation.y = Math.PI / 2;
+      car.add(plateF);
+
+      const plateR = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.14),
+        new THREE.MeshBasicMaterial({ map: plateRearTex })
+      );
+      plateR.position.set(-2.13, 0.44, 0);
+      plateR.rotation.y = -Math.PI / 2;
+      car.add(plateR);
+
+      // Bumpers + brackets + guards
+      const fBumper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.135, 1.80), chromeMat);
+      fBumper.position.set(2.15, 0.43, 0);
       fBumper.castShadow = true;
       car.add(fBumper);
 
-      const rBumper = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 1.76), chromeMat);
-      rBumper.position.set(-2.11, 0.43, 0);
+      const rBumper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.135, 1.80), chromeMat);
+      rBumper.position.set(-2.15, 0.43, 0);
       rBumper.castShadow = true;
       car.add(rBumper);
 
-      // Exhaust pipe
-      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 12), chromeMat);
+      [-0.44, 0.44].forEach(z => {
+        [2.24, -2.24].forEach(x => {
+          const guard = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.155, 0.085), trimMat);
+          guard.position.set(x, 0.43, z);
+          car.add(guard);
+        });
+      });
+
+      // Exhaust pipe + tip
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.46, 14), chromeMat);
       exhaust.rotation.z = Math.PI / 2;
-      exhaust.position.set(-2.14, 0.26, -0.52);
+      exhaust.position.set(-2.18, 0.25, -0.52);
       car.add(exhaust);
 
-      // Wheels with detailed Zhiguli hubcaps
+      // Wheels
       const wheelCoords = [
-        [1.28, 0.32, 0.78, true], [1.28, 0.32, -0.78, true],
-        [-1.25, 0.32, 0.78, false], [-1.25, 0.32, -0.78, false]
+        [1.28, 0.33, 0.80], [1.28, 0.33, -0.80],
+        [-1.25, 0.33, 0.80], [-1.25, 0.33, -0.80]
       ];
       car.wheels = [];
-      wheelCoords.forEach(([x, y, z, isFront]) => {
-        const wGroup = createWheelGroup(tireMat, chromeMat, hubMat, 0.32, 0.22, isFront);
+      wheelCoords.forEach(([x, y, z]) => {
+        const wGroup = createWheelGroup(tireMat, chromeMat, hubMat, 0.33, 0.23);
         wGroup.position.set(x, y, z);
         if (z < 0) wGroup.rotation.y = Math.PI;
         car.add(wGroup);
@@ -1260,139 +1951,12 @@
       return car;
     }
 
-    // ==================== FBX VAZ 2101 LOADER ====================
-    // Expected files in repo (extracted from lada-vaz-2101.zip):
-    //   ./models/vaz2101/source/VAZ_2101.fbx
-    //   ./models/vaz2101/textures/...
-    const FBX_VAZ2101_URL = './models/vaz2101/source/VAZ_2101.fbx';
-    const FBX_TEXTURE_PATH = './models/vaz2101/textures/';
-    let cachedVaz2101Template = null;
-    let vaz2101LoadingPromise = null;
-
-    function loadVaz2101Template() {
-      if (cachedVaz2101Template) return Promise.resolve(cachedVaz2101Template);
-      if (vaz2101LoadingPromise) return vaz2101LoadingPromise;
-      if (!THREE.FBXLoader) return Promise.resolve(null);
-
-      vaz2101LoadingPromise = new Promise((resolve) => {
-        const loader = new THREE.FBXLoader();
-        loader.setResourcePath(FBX_TEXTURE_PATH);
-        loader.load(
-          FBX_VAZ2101_URL,
-          (fbx) => {
-            // Normalize size so car length is ~4.1 units on ground y=0
-            const box = new THREE.Box3().setFromObject(fbx);
-            const size = new THREE.Vector3();
-            box.getSize(size);
-            const maxDim = Math.max(size.x, size.y, size.z) || 1;
-            const scale = 4.15 / maxDim;
-            fbx.scale.setScalar(scale);
-
-            fbx.updateMatrixWorld(true);
-            const scaledBox = new THREE.Box3().setFromObject(fbx);
-            const center = new THREE.Vector3();
-            scaledBox.getCenter(center);
-            fbx.position.set(-center.x, -scaledBox.min.y, -center.z);
-
-            const wrapper = new THREE.Group();
-            wrapper.add(fbx);
-
-            const wheels = [];
-            const bodyMeshes = [];
-            fbx.traverse((child) => {
-              if (child.isMesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-                const n = (child.name || '').toLowerCase();
-                if (/wheel|tire|rim|koleso|disk/.test(n)) {
-                  wheels.push(child);
-                } else if (/body|paint|car|hull|hood|door|roof|fender|vaz/.test(n) && !/glass|window|lamp|light|head|tail|chrome|bumper|grill|tire|wheel/.test(n)) {
-                  bodyMeshes.push(child);
-                }
-              }
-            });
-
-            wrapper.userData.wheels = wheels;
-            wrapper.userData.bodyMeshes = bodyMeshes;
-            cachedVaz2101Template = wrapper;
-            showToast('Модель ВАЗ 2101 (FBX) загружена');
-            resolve(wrapper);
-          },
-          undefined,
-          () => {
-            // Fallback silently to procedural 2101 if FBX is not yet uploaded to GitHub Pages
-            resolve(null);
-          }
-        );
-      });
-
-      return vaz2101LoadingPromise;
-    }
-
-    function applyColorToFbxCar(carGroup, colorHex) {
-      const bodyMeshes = carGroup.userData.bodyMeshes || [];
-      const col = new THREE.Color(colorHex);
-      bodyMeshes.forEach((mesh) => {
-        if (mesh.material) {
-          if (Array.isArray(mesh.material)) {
-            mesh.material.forEach((m) => {
-              if (m && m.color && !m.map) m.color.copy(col);
-            });
-          } else if (mesh.material.color && !mesh.material.map) {
-            mesh.material.color.copy(col);
-          }
-        }
-      });
-    }
-
-    function attachFbxToCarSlot(slotName, colorHex) {
-      loadVaz2101Template().then((template) => {
-        if (!template || state.car !== '2101') return;
-        const clone = template.clone(true);
-        clone.wheels = [];
-        const foundWheels = [];
-        clone.traverse((child) => {
-          if (child.isMesh && /wheel|tire|rim|koleso|disk/.test((child.name || '').toLowerCase())) {
-            foundWheels.push(child);
-          }
-        });
-        clone.wheels = foundWheels;
-        clone.userData.bodyMeshes = [];
-        clone.traverse((child) => {
-          if (child.isMesh) {
-            const n = (child.name || '').toLowerCase();
-            if (!/glass|window|lamp|light|head|tail|chrome|bumper|grill|tire|wheel/.test(n)) {
-              clone.userData.bodyMeshes.push(child);
-            }
-          }
-        });
-        applyColorToFbxCar(clone, colorHex);
-
-        if (slotName === 'showcase') {
-          if (showcaseCar) showcaseGroup.remove(showcaseCar);
-          showcaseCar = clone;
-          showcaseCar.position.set(0, 0, 0);
-          showcaseGroup.add(showcaseCar);
-        } else if (slotName === 'player' && currentScreen === 'race') {
-          const prevX = playerCar ? playerCar.position.x : 0;
-          const prevZ = playerCar ? playerCar.position.z : 2.2;
-          if (playerCar) raceGroup.remove(playerCar);
-          playerCar = clone;
-          playerCar.position.set(prevX, 0, prevZ);
-          raceGroup.add(playerCar);
-        }
-      });
-    }
-
     let showcaseCar = null;
     function rebuildShowcaseCar() {
       if (showcaseCar) showcaseGroup.remove(showcaseCar);
       showcaseCar = createZhiguli(state.colors[state.car], CAR_DATA[state.car].wagon);
       showcaseCar.position.set(0, 0, 0);
       showcaseGroup.add(showcaseCar);
-      if (state.car === '2101') {
-        attachFbxToCarSlot('showcase', state.colors['2101']);
-      }
     }
     rebuildShowcaseCar();
 
@@ -1435,9 +1999,6 @@
       playerCar = createZhiguli(state.colors[state.car], CAR_DATA[state.car].wagon);
       playerCar.position.set(0, 0, 2.2);
       raceGroup.add(playerCar);
-      if (state.car === '2101') {
-        attachFbxToCarSlot('player', state.colors['2101']);
-      }
 
       const oppIsWagon = !CAR_DATA[state.car].wagon;
       oppCar = createZhiguli('#3b5998', oppIsWagon);
@@ -1466,8 +2027,8 @@
       document.getElementById('hud-speed').textContent = '0';
       document.getElementById('hud-gear').textContent = '1';
       document.getElementById('hud-time').textContent = '0.00';
-      camera.position.set(2, 3.2, 13.5);
-      camera.lookAt(2, 1.0, 0);
+      camera.position.set(-4.8, 3.8, 17.8);
+      camera.lookAt(3.4, 0.95, 0);
     }
 
     function startCountdown() {
@@ -1642,15 +2203,35 @@
           }
         }
 
-        const targetX = (playerCar ? playerCar.position.x : 0) + 2.2;
-        camera.position.set(targetX, 3.2, 13.5);
-        camera.lookAt(targetX, 1.0, 0);
+        // Tachometer & Speedometer calculation + smooth needle animation
+        const baseRpm = raceState === 'racing'
+          ? 1200 + (playerSpeed / Math.max(1, [0, 12.5, 22.0, 32.5, 44.0][playerGear])) * 5400 + (gasPressed ? 750 : -350)
+          : (raceState === 'countdown' ? 2400 : 900);
+        const rpmVal = Math.max(850, Math.min(7200, Math.round(baseRpm)));
+        const speedKmh = Math.round(playerSpeed * 3.6);
+
+        const rpmDeg = -85 + ((rpmVal - 800) / 6400) * 170;
+        const spdDeg = -85 + (Math.min(180, speedKmh) / 180) * 170;
+        const rpmNeedle = document.getElementById('rpm-needle');
+        const spdNeedle = document.getElementById('speed-needle');
+        if (rpmNeedle) rpmNeedle.style.transform = `rotate(${rpmDeg.toFixed(1)}deg)`;
+        if (spdNeedle) spdNeedle.style.transform = `rotate(${spdDeg.toFixed(1)}deg)`;
+        const rpmHud = document.getElementById('hud-rpm');
+        if (rpmHud) rpmHud.textContent = rpmVal;
+
+        // Realistic chase camera further back so the full car + nose + rear are cleanly framed
+        const carX = playerCar ? playerCar.position.x : 0;
+        const speedLag = Math.min(2.4, playerSpeed * 0.06);
+        const desiredCam = new THREE.Vector3(carX - 5.2 - speedLag, 3.75 + Math.min(0.45, playerSpeed * 0.012), 18.2);
+        camera.position.lerp(desiredCam, 0.10);
+        camera.lookAt(carX + 3.2, 0.95, 0);
       }
 
       renderer.render(scene, camera);
     }
 
     updateHUD();
+    setInterval(updateJunkyardCooldownUI, 1000);
     requestAnimationFrame(animate);
   </script>
 </body>
