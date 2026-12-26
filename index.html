@@ -888,6 +888,21 @@
     @keyframes bootProgress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
     @media (prefers-reduced-motion: reduce) { .boot-emblem, .boot-progress::after { animation-duration:5s; } }
 
+    /* Final layout tuning: keep the header controls comfortably below the Telegram safe area. */
+    .top-bar { top: calc(env(safe-area-inset-top, 0px) + 52px); }
+    .screen { padding-top: calc(max(130px, env(safe-area-inset-top, 0px) + 122px)); }
+    .menu-header { top: calc(max(140px, env(safe-area-inset-top, 0px) + 132px)); }
+    .traffic-light { top: calc(env(safe-area-inset-top, 0px) + 130px); }
+    .toast { top: calc(env(safe-area-inset-top, 0px) + 130px); }
+
+    @media (max-height: 740px) {
+      .screen { padding-top: calc(max(122px, env(safe-area-inset-top, 0px) + 114px)); }
+      .menu-header { top: calc(max(132px, env(safe-area-inset-top, 0px) + 124px)); }
+    }
+    @media (max-width: 360px) {
+      .top-bar { left: 9px; right: 9px; }
+    }
+
   </style>
 </head>
 <body>
@@ -971,8 +986,11 @@
         <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Цвет кузова:</span>
         <div class="swatch-list" id="swatch-list"></div>
       </div>
-      <div style="font-size:11px; color:var(--text-muted); text-align:center; margin-bottom:10px;">
-        Свайпайте по экрану, чтобы вращать 3D-машину
+      <div style="font-size:10px; color:var(--text-muted); text-align:center; line-height:1.55; margin-bottom:10px;">
+        <span style="color:#ffb07b; font-weight:800;">ПЕРЕД</span> — круглые фары и решётка
+        <span style="opacity:.55;"> • </span>
+        <span style="color:#ff7777; font-weight:800;">ЗАД</span> — красные фонари
+        <div style="margin-top:3px;">Свайпайте, чтобы осмотреть автомобиль со всех сторон</div>
       </div>
       <div class="garage-actions">
         <button class="btn-secondary" onclick="openSpecs()"><span class="btn-secondary-icon">⌁</span> Характеристики</button>
@@ -1626,7 +1644,7 @@
     rightSoftbox.target.position.set(0, 0.65, 0);
     scene.add(leftSoftbox, leftSoftbox.target, rightSoftbox, rightSoftbox.target);
 
-    // Showcase Group (Menu + Garage)
+    // Showcase Group (Menu + Garage). The workshop stays fixed; only the car pivot rotates.
     const showcaseGroup = new THREE.Group();
     scene.add(showcaseGroup);
 
@@ -1817,6 +1835,10 @@
     innerRing.position.y = -0.055;
     showcaseGroup.add(innerRing);
 
+    // Independent pivot lets players inspect the car without spinning the garage around it.
+    const showcaseCarPivot = new THREE.Group();
+    showcaseGroup.add(showcaseCarPivot);
+
     // Race Group (Side View 400m)
     const raceGroup = new THREE.Group();
     raceGroup.visible = false;
@@ -1976,6 +1998,25 @@
     const tireTexShared = makeTireTexture();
     const plateFrontTex = makeLicensePlateTexture('А 101 УУ');
     const plateRearTex = makeLicensePlateTexture('77 RUS');
+    function makeModelBadgeTexture(label) {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 72;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.font = '800 43px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(0,0,0,.78)';
+      ctx.strokeText(label, 160, 37);
+      ctx.fillStyle = '#e5e9ec';
+      ctx.fillText(label, 160, 37);
+      const texture = new THREE.CanvasTexture(c);
+      texture.encoding = THREE.sRGBEncoding;
+      return texture;
+    }
+    const rearBadge2101 = makeModelBadgeTexture('ВАЗ 2101');
+    const rearBadge2102 = makeModelBadgeTexture('ВАЗ 2102');
     const dashTexShared = makeDashboardTexture();
     const chromeMatShared = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, metalness: 0.94, roughness: 0.12 });
 
@@ -2464,6 +2505,22 @@
       plateR.rotation.y = -Math.PI / 2;
       car.add(plateR);
 
+      // Rear deck trim and model badge: visually distinguishes the trunk end from the nose.
+      const rearDeckTrim = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 1.18), chromeMat);
+      rearDeckTrim.position.set(-2.045, 0.84, 0);
+      car.add(rearDeckTrim);
+      const rearBadge = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.48, 0.108),
+        new THREE.MeshBasicMaterial({ map: isWagon ? rearBadge2102 : rearBadge2101, transparent: true, depthWrite: false })
+      );
+      rearBadge.position.set(-2.105, 0.93, 0);
+      rearBadge.rotation.y = -Math.PI / 2;
+      car.add(rearBadge);
+      const rearLock = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.045, 12), chromeMat);
+      rearLock.rotation.z = Math.PI / 2;
+      rearLock.position.set(-2.105, 0.71, 0);
+      car.add(rearLock);
+
       // Bumpers + brackets + guards
       const fBumper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.135, 1.80), chromeMat);
       fBumper.position.set(2.15, 0.43, 0);
@@ -2664,15 +2721,15 @@
       const seq = ++showcaseBuildSeq;
       const fallback = createZhiguli(state.colors[state.car], CAR_DATA[state.car].wagon);
       fallback.position.set(0, 0, 0);
-      if (showcaseCar) showcaseGroup.remove(showcaseCar);
+      if (showcaseCar) showcaseCarPivot.remove(showcaseCar);
       showcaseCar = fallback;
-      showcaseGroup.add(showcaseCar);
+      showcaseCarPivot.add(showcaseCar);
 
       loadExternalCar(state.car, state.colors[state.car], CAR_DATA[state.car].wagon, (externalCar) => {
         if (!externalCar || seq !== showcaseBuildSeq || currentScreen === 'race') return;
-        if (showcaseCar) showcaseGroup.remove(showcaseCar);
+        if (showcaseCar) showcaseCarPivot.remove(showcaseCar);
         showcaseCar = externalCar;
-        showcaseGroup.add(showcaseCar);
+        showcaseCarPivot.add(showcaseCar);
       });
     }
     rebuildShowcaseCar();
@@ -2809,7 +2866,7 @@
     gasBtn.addEventListener('mouseleave', releaseGas);
 
     // Swipe Rotation for Garage
-    let isDragging = false, lastX = 0, userRotY = 0.65;
+    let isDragging = false, lastX = 0, userRotY = -0.82;
     container.addEventListener('touchstart', (e) => {
       if (currentScreen !== 'garage' || document.getElementById('specs-overlay').classList.contains('active')) return;
       isDragging = true;
@@ -2895,12 +2952,12 @@
       if (currentScreen !== 'race') {
         // Menu / Garage camera
         if (currentScreen === 'garage') {
-          showcaseGroup.rotation.y += (userRotY - showcaseGroup.rotation.y) * 0.12;
+          showcaseCarPivot.rotation.y += (userRotY - showcaseCarPivot.rotation.y) * 0.12;
           showcaseGroup.position.y = 0.85;
           camera.position.lerp(new THREE.Vector3(0.25, 2.8, 8.75), 0.08);
           camera.lookAt(0, 0.54, -0.15);
         } else {
-          showcaseGroup.rotation.y += dt * 0.35;
+          showcaseCarPivot.rotation.y += dt * 0.35;
           showcaseGroup.position.y = 1.15;
           camera.position.lerp(new THREE.Vector3(0, 2.65, 10.1), 0.06);
           camera.lookAt(0, 0.32, -0.2);
