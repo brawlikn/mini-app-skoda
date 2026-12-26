@@ -49,6 +49,8 @@
       max-height: 100%;
       overflow: hidden;
       background: var(--bg-dark);
+      border: 2px solid rgba(255, 107, 43, 0.45);
+      border-radius: 22px;
       box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
       overscroll-behavior: none;
       touch-action: pan-x;
@@ -73,19 +75,21 @@
     /* Top HUD */
     .top-bar {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 50;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      z-index: 60;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: max(10px, env(safe-area-inset-top)) 12px 10px;
-      background: linear-gradient(180deg, rgba(10, 8, 7, 0.92) 0%, rgba(10, 8, 7, 0.72) 82%, rgba(10, 8, 7, 0) 100%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 10px;
+      background: rgba(16, 13, 12, 0.94);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      pointer-events: none;
+      pointer-events: auto;
     }
 
     .top-bar > * {
