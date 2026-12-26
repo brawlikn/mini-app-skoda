@@ -940,18 +940,18 @@
     @media (prefers-reduced-motion: reduce) { .boot-emblem, .boot-progress::after { animation-duration:5s; } }
 
     /* Final mobile layout: extra clearance below the Telegram top controls. */
-    .top-bar { top: calc(env(safe-area-inset-top, 0px) + 72px); }
-    .screen { padding-top: calc(max(150px, env(safe-area-inset-top, 0px) + 142px)); }
-    .menu-header { top: calc(max(160px, env(safe-area-inset-top, 0px) + 152px)); }
-    .traffic-light { top: calc(env(safe-area-inset-top, 0px) + 144px); }
-    .toast { top: calc(env(safe-area-inset-top, 0px) + 144px); }
+    .top-bar { top: calc(env(safe-area-inset-top, 0px) + 94px); }
+    .screen { padding-top: calc(max(174px, env(safe-area-inset-top, 0px) + 164px)); }
+    .menu-header { top: calc(max(184px, env(safe-area-inset-top, 0px) + 176px)); }
+    .traffic-light { top: calc(env(safe-area-inset-top, 0px) + 166px); }
+    .toast { top: calc(env(safe-area-inset-top, 0px) + 166px); }
 
     @media (max-height: 740px) {
-      .top-bar { top: calc(env(safe-area-inset-top, 0px) + 64px); }
-      .screen { padding-top: calc(max(140px, env(safe-area-inset-top, 0px) + 132px)); }
-      .menu-header { top: calc(max(150px, env(safe-area-inset-top, 0px) + 142px)); }
-      .traffic-light { top: calc(env(safe-area-inset-top, 0px) + 132px); }
-      .toast { top: calc(env(safe-area-inset-top, 0px) + 132px); }
+      .top-bar { top: calc(env(safe-area-inset-top, 0px) + 82px); }
+      .screen { padding-top: calc(max(160px, env(safe-area-inset-top, 0px) + 150px)); }
+      .menu-header { top: calc(max(170px, env(safe-area-inset-top, 0px) + 160px)); }
+      .traffic-light { top: calc(env(safe-area-inset-top, 0px) + 152px); }
+      .toast { top: calc(env(safe-area-inset-top, 0px) + 152px); }
     }
     @media (max-width: 360px) {
       .top-bar { left: 9px; right: 9px; }
@@ -3165,7 +3165,7 @@
       // Wheels with visible alloy/steel faces.
       car.wheels = [];
       [[1.22,.36,.88],[-1.2,.36,.88],[1.22,.36,-.88],[-1.2,.36,-.88]].forEach(([x,y,z]) => {
-        const wheel = new THREE.Group(); wheel.position.set(x,y,z); car.add(wheel); car.wheels.push(wheel);
+        const wheel = new THREE.Group(); wheel.position.set(x,y,z); if (z < 0) wheel.rotation.y = Math.PI; car.add(wheel); car.wheels.push(wheel);
         const tyre = new THREE.Mesh(new THREE.CylinderGeometry(.355,.355,.22,28), tire); tyre.rotation.x=Math.PI/2; tyre.castShadow=true; wheel.add(tyre);
         const rimDisk = new THREE.Mesh(new THREE.CylinderGeometry(.235,.235,.235,24), rim); rimDisk.rotation.x=Math.PI/2; wheel.add(rimDisk);
         const hub = new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.245,18), chrome); hub.rotation.x=Math.PI/2; wheel.add(hub);
@@ -3174,9 +3174,350 @@
       return car;
     }
 
+    // Model-specific VAZ geometry built from real body proportions and recognizable design cues.
+    // Coordinates: +X is the front, -X is the rear, Y is up, Z is vehicle width.
+    function createAuthenticVAZModel(modelKey, colorHex) {
+      const car = new THREE.Group();
+      const isClassic = ['2101', '2102', '2106'].includes(modelKey);
+      const isWagon = modelKey === '2102';
+      const isHatch = modelKey === '2109';
+      const isPriora = modelKey === '2170';
+      const paint = new THREE.MeshPhysicalMaterial({
+        color: colorHex, metalness: isClassic ? 0.34 : 0.42,
+        roughness: isClassic ? 0.34 : 0.29, clearcoat: 0.72,
+        clearcoatRoughness: 0.24, envMapIntensity: 0.72
+      });
+      const paintDark = new THREE.MeshStandardMaterial({ color: new THREE.Color(colorHex).multiplyScalar(0.72), metalness: 0.34, roughness: 0.42 });
+      const black = new THREE.MeshStandardMaterial({ color: 0x111519, roughness: 0.78, metalness: 0.10 });
+      const rubber = new THREE.MeshStandardMaterial({ color: 0x090b0d, roughness: 0.94 });
+      const glass = new THREE.MeshPhysicalMaterial({ color: 0x263b48, metalness: 0.18, roughness: 0.12, transparent: true, opacity: 0.78, clearcoat: 0.5, side: THREE.DoubleSide });
+      const chrome = new THREE.MeshStandardMaterial({ color: 0xbfc4c8, metalness: 0.88, roughness: 0.25 });
+      const darkChrome = new THREE.MeshStandardMaterial({ color: 0x4c555d, metalness: 0.72, roughness: 0.33 });
+      const lamp = new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0x2d2111, emissiveIntensity: 0.18, roughness: 0.22 });
+      const redLens = new THREE.MeshStandardMaterial({ color: 0xb71917, emissive: 0x260504, emissiveIntensity: 0.18, roughness: 0.25 });
+      const amberLens = new THREE.MeshStandardMaterial({ color: 0xd8872d, emissive: 0x2b1404, emissiveIntensity: 0.13, roughness: 0.28 });
+      const whiteLens = new THREE.MeshStandardMaterial({ color: 0xe9e5d7, roughness: 0.22 });
+      const interior = new THREE.MeshStandardMaterial({ color: isPriora ? 0x292b2e : 0x302a25, roughness: 0.88 });
+      const seatMat = new THREE.MeshStandardMaterial({ color: isPriora ? 0x292c30 : 0x514238, roughness: 0.91 });
+
+      const addMesh = (geometry, material, x=0, y=0, z=0, parent=car) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+      const box = (w,h,d,mat,x,y,z, parent=car) => addMesh(new THREE.BoxGeometry(w,h,d), mat, x,y,z,parent);
+      const addRod = (a, b, radius, material, z) => {
+        const p1 = new THREE.Vector3(a[0], a[1], z);
+        const p2 = new THREE.Vector3(b[0], b[1], z);
+        const delta = new THREE.Vector3().subVectors(p2,p1);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), 7), material);
+        rod.position.copy(p1).add(p2).multiplyScalar(0.5);
+        rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), delta.normalize());
+        rod.castShadow = true;
+        car.add(rod);
+        return rod;
+      };
+      const extrudeSideShape = (shape, depth, material) => {
+        const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled:true, bevelThickness:0.035, bevelSize:0.025, bevelSegments:3, curveSegments:12 });
+        geo.translate(0,0,-depth/2);
+        return addMesh(geo, material);
+      };
+      const polygon = (points) => {
+        const shape = new THREE.Shape();
+        shape.moveTo(points[0][0], points[0][1]);
+        for (let i=1;i<points.length;i++) shape.lineTo(points[i][0], points[i][1]);
+        shape.closePath();
+        return shape;
+      };
+      const sidePane = (points, side) => {
+        const mesh = addMesh(new THREE.ShapeGeometry(polygon(points)), glass, 0,0,side*0.758);
+        mesh.material.side = THREE.DoubleSide;
+        points.forEach((p,i) => addRod(p, points[(i+1)%points.length], 0.014, isClassic ? chrome : black, side*0.764));
+        return mesh;
+      };
+      const cylinderFront = (r, depth, material, x, y, z, segments=24) => {
+        const mesh = addMesh(new THREE.CylinderGeometry(r,r,depth,segments), material, x,y,z);
+        mesh.rotation.z = Math.PI/2;
+        return mesh;
+      };
+      const makeBodyShape = () => {
+        const s = new THREE.Shape();
+        if (modelKey === '2101' || modelKey === '2106') {
+          s.moveTo(-2.08,.40); s.lineTo(1.98,.40); s.quadraticCurveTo(2.15,.42,2.16,.60);
+          s.lineTo(2.08,.78); s.quadraticCurveTo(1.95,.88,1.66,.90);
+          s.lineTo(.92,.94); s.lineTo(-1.34,.94); s.quadraticCurveTo(-1.75,.92,-2.04,.84);
+          s.quadraticCurveTo(-2.13,.77,-2.10,.62); s.closePath();
+        } else if (isWagon) {
+          s.moveTo(-2.10,.40); s.lineTo(1.98,.40); s.quadraticCurveTo(2.15,.42,2.16,.60);
+          s.lineTo(2.08,.78); s.lineTo(1.55,.91); s.lineTo(-1.82,.94);
+          s.quadraticCurveTo(-2.12,.92,-2.12,.68); s.closePath();
+        } else if (isHatch) {
+          s.moveTo(-2.08,.40); s.lineTo(1.98,.40); s.quadraticCurveTo(2.16,.43,2.13,.62);
+          s.lineTo(2.00,.80); s.lineTo(1.16,.91); s.lineTo(.55,1.00);
+          s.lineTo(-1.52,.92); s.lineTo(-1.98,.78); s.quadraticCurveTo(-2.14,.70,-2.08,.40); s.closePath();
+        } else {
+          s.moveTo(-2.10,.40); s.lineTo(2.02,.40); s.quadraticCurveTo(2.18,.43,2.15,.64);
+          s.quadraticCurveTo(2.10,.80,1.82,.86); s.lineTo(1.18,.94);
+          s.quadraticCurveTo(.45,.98,-.55,.94); s.lineTo(-1.45,.91);
+          s.quadraticCurveTo(-1.95,.88,-2.12,.68); s.closePath();
+        }
+        return s;
+      };
+      extrudeSideShape(makeBodyShape(), 1.68, paint);
+
+      // Distinct greenhouse silhouettes: sedan notchback, long-roof estate, wedge hatchback, modern sedan.
+      const cabin = new THREE.Shape();
+      if (isWagon) {
+        cabin.moveTo(-1.96,.91); cabin.lineTo(-1.96,1.47); cabin.quadraticCurveTo(-1.95,1.54,-1.84,1.54);
+        cabin.lineTo(.56,1.54); cabin.quadraticCurveTo(.73,1.53,.84,1.37); cabin.lineTo(1.12,.92); cabin.closePath();
+      } else if (isHatch) {
+        cabin.moveTo(-1.96,.84); cabin.lineTo(-1.87,.96); cabin.lineTo(-.62,1.43);
+        cabin.quadraticCurveTo(-.52,1.47,-.38,1.47); cabin.lineTo(.38,1.47);
+        cabin.quadraticCurveTo(.50,1.46,.60,1.34); cabin.lineTo(1.13,.91); cabin.closePath();
+      } else if (isPriora) {
+        cabin.moveTo(-1.42,.91); cabin.quadraticCurveTo(-1.35,1.00,-1.22,1.13);
+        cabin.lineTo(-.83,1.42); cabin.quadraticCurveTo(-.73,1.48,-.56,1.48);
+        cabin.lineTo(.42,1.48); cabin.quadraticCurveTo(.60,1.47,.72,1.34);
+        cabin.lineTo(1.10,.93); cabin.closePath();
+      } else {
+        cabin.moveTo(-1.30,.92); cabin.lineTo(-.91,1.43); cabin.quadraticCurveTo(-.83,1.52,-.68,1.53);
+        cabin.lineTo(.54,1.53); cabin.quadraticCurveTo(.72,1.52,.83,1.37);
+        cabin.lineTo(1.12,.92); cabin.closePath();
+      }
+      extrudeSideShape(cabin, isWagon ? 1.48 : 1.46, paint);
+
+      // Dark floor pan and authentic side sills.
+      box(3.62,.12,1.50,black,-.02,.31,0);
+      box(3.52,.105,.055,isClassic?chrome:black,-.02,.39,.825);
+      box(3.52,.105,.055,isClassic?chrome:black,-.02,.39,-.825);
+
+      // Individual side-window panes and pillars; each car has its own glass layout.
+      [-1,1].forEach(side => {
+        if (isWagon) {
+          sidePane([[-1.80,1.02],[-1.80,1.43],[-1.64,1.46],[-.88,1.46],[-.88,1.02]],side);
+          sidePane([[-.82,1.02],[-.77,1.46],[-.08,1.46],[-.08,1.02]],side);
+          sidePane([[-.02,1.02],[.05,1.46],[.54,1.46],[.83,1.02]],side);
+          addRod([-.87,1.02],[-.87,1.48],.026,paintDark,side*.77);
+        } else if (isHatch) {
+          sidePane([[-1.67,.91],[-.80,1.35],[-.52,1.40],[-.58,1.02]],side);
+          sidePane([[-.51,1.02],[-.43,1.40],[.18,1.40],[.30,1.02]],side);
+          sidePane([[.34,1.02],[.45,1.34],[.57,1.32],[.80,.98]],side);
+        } else if (isPriora) {
+          sidePane([[-1.18,1.00],[-.77,1.38],[-.52,1.42],[-.10,1.42],[-.12,1.00]],side);
+          sidePane([[-.04,1.00],[-.02,1.42],[.38,1.42],[.63,1.31],[.82,.98]],side);
+        } else {
+          sidePane([[-1.12,1.02],[-.82,1.43],[-.66,1.47],[-.08,1.47],[-.08,1.02]],side);
+          sidePane([[.02,1.02],[.02,1.47],[.48,1.47],[.76,1.34],[.86,1.02]],side);
+        }
+        // B/C pillars and door apertures.
+        const pillarXs = isWagon ? [-.86,-.02,.70] : (isHatch ? [-.52,.34] : (isPriora ? [-.04] : [-.08]));
+        pillarXs.forEach((x,i) => box(isClassic?.055:.065,.43,.045,black,x,1.235,side*.775));
+        const doorXs = isHatch ? [.34,-.72] : [.42,-.57];
+        doorXs.forEach(x => {
+          addRod([x,.48],[x,.94],.010,darkChrome,side*.844);
+          box(.15,.035,.035,chrome,x-.10,.78,side*.856);
+          const handleInset = box(.13,.027,.02,black,x-.10,.79,side*.87);
+        });
+        // Side rubbing strip, wheel arch and period-correct side indicator.
+        box(3.55,.035,.035,isClassic?chrome:paintDark,-.03,.76,side*.842);
+        const archPoints = [];
+        [0,Math.PI/16,Math.PI/8,3*Math.PI/16,Math.PI/4,5*Math.PI/16,3*Math.PI/8,7*Math.PI/16,Math.PI/2,9*Math.PI/16,5*Math.PI/8,11*Math.PI/16,3*Math.PI/4,13*Math.PI/16,7*Math.PI/8,15*Math.PI/16,Math.PI].forEach(a => {
+          archPoints.push(new THREE.Vector3(1.22 + .405*Math.cos(a), .37 + .405*Math.sin(a), side*.846));
+          if (a === 0) archPoints.push(new THREE.Vector3(1.22 + .405*Math.cos(a), .37 + .405*Math.sin(a), side*.846));
+        });
+        const arch1 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPoints),28,.025,7,false),isClassic?chrome:paintDark); car.add(arch1);
+        const archPointsRear = archPoints.map(p => new THREE.Vector3(p.x-2.46,p.y,p.z));
+        car.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPointsRear),28,.025,7,false),isClassic?chrome:paintDark));
+        const repeater = box(.10,.055,.025,amberLens,.95,.82,side*.854);
+        if (isPriora) repeater.scale.set(1.2,.8,1);
+        // Mirror stalk and mirror shell.
+        addRod([[.80,1.00],[.91,1.03]][0], [[.80,1.00],[.91,1.03]][1], .026, chrome, side*.79);
+        box(.17,.13,.11,isClassic?chrome:black,.88,1.08,side*.83);
+        box(.115,.08,.018,glass,.90,1.08,side*.895);
+      });
+
+      // Windscreen and rear window: distinct rake angles are important for identifying each generation.
+      const windshield = box(.045,.48,1.40,glass,.72,1.19,0);
+      windshield.rotation.z = isHatch ? .63 : (isPriora ? .52 : .43);
+      const rearGlass = box(.045,isWagon?.51:.43,1.36,glass,
+        isWagon?-1.91:(isHatch?-1.30:(isPriora?-.92:-.99)),
+        isWagon?1.20:(isHatch?1.18:1.19),0);
+      rearGlass.rotation.z = isWagon ? -.04 : (isHatch ? -.68 : -.48);
+      // Roof rain gutters on the classic bodies, flush trim on later cars.
+      [-.72,.72].forEach(z => {
+        box(isWagon?2.45:1.85,.022,.025,isClassic?chrome:darkChrome,isWagon?-.48:-.10,1.535,z);
+      });
+
+      // Front hood and rear deck/tailgate shut lines.
+      box(.018,.014,1.40,darkChrome,1.18,.93,0);
+      if (isWagon || isHatch) {
+        box(.018,.018,1.34,darkChrome,-1.93,.94,0);
+        box(.035,.06,.36,chrome,-2.105,.87,0);
+        box(.035,.035,.22,black,-2.12,.75,0);
+      } else {
+        box(.018,.018,1.34,darkChrome,-1.83,.93,0);
+        box(.028,.018,1.30,isClassic?chrome:paintDark,-1.98,.89,0);
+      }
+      // Hood ribs / modern creases.
+      [-.48,.48].forEach(z => box(isPriora?.90:1.00,.012,.018,paintDark,1.43,.95,z));
+
+      // Front fascia: different grille geometry and lamp signatures for all five models.
+      const frontBumperMat = isClassic ? chrome : (isHatch ? black : paintDark);
+      const rearBumperMat = isClassic ? chrome : (isHatch ? black : paintDark);
+      box(.16,.14,1.82,frontBumperMat,2.13,.44,0);
+      box(.16,.14,1.82,rearBumperMat,-2.10,.44,0);
+      if (isClassic) {
+        const grilleWidth = modelKey === '2106' ? .76 : .82;
+        box(.055,.25,grilleWidth,black,2.105,.68,0);
+        [-.095,-.045,.005,.055,.105].forEach(y => box(.07,.012,grilleWidth-.04,chrome,2.14,.68+y,0));
+        box(.07,.28,.035,chrome,2.14,.68,0);
+        const lampOffsets = modelKey === '2106' ? [-.59,-.27,.27,.59] : [-.57,.57];
+        lampOffsets.forEach(z => {
+          cylinderFront(modelKey==='2106'?.118:.145,.075,chrome,2.115,.72,z);
+          cylinderFront(modelKey==='2106'?.092:.119,.080,lamp,2.16,.72,z);
+        });
+        [-.78,.78].forEach(z => box(.07,.10,.20,amberLens,2.11,.53,z));
+        // Two separate chrome overriders on the old metal bumper.
+        [-.58,.58].forEach(z => box(.18,.20,.10,chrome,2.20,.44,z));
+      } else if (isHatch) {
+        // Samara 2109: broad dark plastic bumper, low grille slot and rectangular headlamp units.
+        box(.055,.16,.80,black,2.105,.69,0);
+        [-.075,-.025,.025,.075].forEach(y => box(.064,.012,.73,chrome,2.14,.69+y,0));
+        [-.59,.59].forEach(z => {
+          box(.085,.18,.38,chrome,2.12,.75,z);
+          box(.09,.145,.34,lamp,2.17,.75,z);
+          box(.09,.055,.18,amberLens,2.17,.61,z*1.22);
+        });
+        box(.13,.08,.82,black,2.22,.40,0);
+      } else {
+        // Priora: swept lamp pods, compact trapezoid grille and integrated bumper intake.
+        box(.06,.22,.78,black,2.10,.67,0);
+        box(.07,.025,.68,chrome,2.14,.76,0);
+        box(.07,.025,.68,chrome,2.14,.58,0);
+        [-.58,.58].forEach(z => {
+          const pod = addMesh(new THREE.SphereGeometry(1,20,14),chrome,2.105,.75,z);
+          pod.scale.set(.075,.145,.34);
+          const lens = addMesh(new THREE.SphereGeometry(1,20,14),lamp,2.16,.75,z);
+          lens.scale.set(.078,.112,.29);
+          const turn = box(.07,.05,.22,amberLens,2.17,.58,z*1.18);
+        });
+        box(.09,.075,.94,black,2.22,.40,0);
+      }
+
+      // Rear lighting, badge panel and plate position differ by body style.
+      if (modelKey === '2101') {
+        [-.61,.61].forEach(z => {
+          box(.07,.31,.25,chrome,-2.115,.72,z);
+          box(.075,.25,.19,redLens,-2.16,.73,z);
+          box(.078,.065,.19,amberLens,-2.165,.61,z);
+        });
+      } else if (isWagon) {
+        [-.66,.66].forEach(z => {
+          box(.08,.38,.26,chrome,-2.12,.75,z);
+          box(.085,.30,.20,redLens,-2.17,.76,z);
+          box(.088,.09,.19,amberLens,-2.175,.60,z);
+          box(.085,.06,.18,whiteLens,-2.18,.91,z);
+        });
+      } else if (modelKey === '2106') {
+        [-.64,.64].forEach(z => {
+          box(.08,.24,.43,chrome,-2.12,.72,z);
+          box(.085,.19,.36,redLens,-2.17,.74,z);
+          box(.09,.06,.34,amberLens,-2.18,.66,z);
+          box(.09,.055,.32,whiteLens,-2.18,.82,z);
+        });
+      } else if (isHatch) {
+        [-.65,.65].forEach(z => {
+          box(.085,.34,.25,black,-2.10,.72,z);
+          box(.09,.27,.19,redLens,-2.15,.74,z);
+          box(.095,.075,.18,amberLens,-2.16,.62,z);
+        });
+        box(.06,.045,.58,chrome,-2.12,.51,0);
+      } else {
+        [-.66,.66].forEach(z => {
+          const tailPod = addMesh(new THREE.SphereGeometry(1,18,14),redLens,-2.11,.76,z);
+          tailPod.scale.set(.075,.24,.20);
+          box(.08,.07,.17,whiteLens,-2.16,.60,z);
+        });
+      }
+      // Number plates and model emblems.
+      const plateMaterial = new THREE.MeshBasicMaterial({ map: plateFrontTex, side: THREE.DoubleSide });
+      const frontPlate = addMesh(new THREE.PlaneGeometry(.52,.13),plateMaterial,2.205,.45,0);
+      frontPlate.rotation.y = Math.PI/2;
+      const rearPlate = addMesh(new THREE.PlaneGeometry(.52,.13),new THREE.MeshBasicMaterial({map:plateRearTex,side:THREE.DoubleSide}),-2.18,.48,0);
+      rearPlate.rotation.y = -Math.PI/2;
+      const modelBadge = makeModelBadgeTexture('ВАЗ '+modelKey);
+      const sideBadgeMat = new THREE.MeshBasicMaterial({map:modelBadge,transparent:true,side:THREE.DoubleSide,depthWrite:false});
+      [-1,1].forEach(side => {
+        const badge = addMesh(new THREE.PlaneGeometry(.42,.09),sideBadgeMat,-1.53,.84,side*.855);
+        badge.rotation.y = side > 0 ? 0 : Math.PI;
+      });
+      // Door handles and fuel flap.
+      [-.56,.50].forEach(x => [-1,1].forEach(side => box(.16,.035,.028,isClassic?chrome:black,x,.79,side*.86)));
+      box(.22,.16,.025,isClassic?paintDark:black,-1.55,.80,.851);
+
+      // Wheels and arches use classic steel hubcaps on the Zhiguli, modern alloys on the Priora.
+      car.wheels = [];
+      [[1.22,.37,.84],[-1.22,.37,.84],[1.22,.37,-.84],[-1.22,.37,-.84]].forEach(([x,y,z],idx) => {
+        const wheel = new THREE.Group(); wheel.position.set(x,y,z); car.add(wheel); car.wheels.push(wheel);
+        const tyre = new THREE.Mesh(new THREE.CylinderGeometry(.355,.355,.22,32),rubber); tyre.rotation.x=Math.PI/2; tyre.castShadow=true; wheel.add(tyre);
+        const sidewall = new THREE.Mesh(new THREE.TorusGeometry(.302,.018,7,28),black); sidewall.position.z=.116; wheel.add(sidewall);
+        const rimDisk = new THREE.Mesh(new THREE.CylinderGeometry(.235,.235,.235,32),chrome); rimDisk.rotation.x=Math.PI/2; wheel.add(rimDisk);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(.205,.018,7,28),darkChrome); ring.position.z=.126; wheel.add(ring);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.25,20),isClassic?chrome:darkChrome); hub.rotation.x=Math.PI/2; wheel.add(hub);
+        const spokeCount = isPriora ? 5 : (isHatch ? 6 : 8);
+        for(let i=0;i<spokeCount;i++) {
+          const a=i*Math.PI*2/spokeCount;
+          const spoke=new THREE.Mesh(new THREE.BoxGeometry(isPriora?.045:.025,.17,.025),chrome);
+          spoke.position.set(Math.sin(a)*.12,Math.cos(a)*.12,.135); spoke.rotation.z=-a; wheel.add(spoke);
+        }
+        if (isClassic) {
+          for(let i=0;i<8;i++) {
+            const vent = new THREE.Mesh(new THREE.SphereGeometry(.018,6,6),black);
+            const a=i*Math.PI/4; vent.position.set(Math.sin(a)*.166,Math.cos(a)*.166,.139); wheel.add(vent);
+          }
+        }
+      });
+
+      // Interior silhouette: dark dash, seats and steering wheel visible through the glazing.
+      box(1.85,.055,1.35,black,-.12,.93,0);
+      [-.38,.38].forEach(z => {
+        box(.47,.13,.42,seatMat,-.30,1.00,z);
+        box(.13,.38,.42,seatMat,-.49,1.20,z);
+        box(.035,.30,.025,interior,-.57,1.20,z-.14);
+        box(.035,.30,.025,interior,-.57,1.20,z+.14);
+      });
+      box(.25,.22,1.30,interior,.58,1.07,0);
+      const steering = new THREE.Mesh(new THREE.TorusGeometry(.14,.018,8,24),black);
+      steering.position.set(.56,1.12,.34); steering.rotation.y=Math.PI/2-.2; car.add(steering);
+
+      // Tailgate wiper/roof rails on the estate; hatch glass wiper on the Samara.
+      if (isWagon) {
+        [-.52,.52].forEach(z => box(2.28,.035,.035,chrome,-.56,1.59,z));
+        [-1.36,-.48,.42].forEach(x => box(.045,.025,1.06,chrome,x,1.59,0));
+        box(.025,.025,.42,black,-2.00,1.18,.16);
+      } else if (isHatch) {
+        box(.025,.025,.54,black,-1.55,1.13,.10);
+        box(.15,.035,1.42,black,-2.02,.57,0);
+      }
+      // Classic side window vent frames / chrome drip rails add era-specific finishing details.
+      if (modelKey === '2101' || modelKey === '2102' || modelKey === '2106') {
+        [-1,1].forEach(side => {
+          box(1.82,.018,.025,chrome,-.08,1.535,side*.748);
+          box(.018,.28,.025,chrome,.03,1.23,side*.765);
+        });
+      }
+      // Exhaust tip at the rear on classic cars and low-profile tailpipe on modern models.
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.34,12),chrome);
+      exhaust.rotation.z=Math.PI/2; exhaust.position.set(-2.17,.25,-.48); car.add(exhaust);
+      car.userData = { modelKey, bodyStyle: isWagon?'estate':isHatch?'hatchback':isPriora?'modern-sedan':'classic-sedan' };
+      return car;
+    }
+
     function createVehicleModel(modelKey, colorHex) {
-      if (modelKey === '2101' || modelKey === '2102') return createZhiguli(colorHex, CAR_DATA[modelKey].wagon);
-      return createRivalCarModel(modelKey, colorHex);
+      return createAuthenticVAZModel(modelKey, colorHex || (state.colors && state.colors[modelKey]) || '#bd3022');
     }
 
     function updateRivalUI() {
