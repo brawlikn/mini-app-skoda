@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Жигули Drag 3D — Mini App</title>
+  <title>Жигули Drag 3D — Garage Edition</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -847,10 +847,60 @@
       .spec-item { padding:8px; }
     }
 
+
+    /* Compact startup screen with a rotating pseudo-extruded 3D VAZ emblem. */
+    .boot-splash {
+      position:absolute; inset:0; z-index:999; display:flex; align-items:center; justify-content:center;
+      padding:24px; background:radial-gradient(ellipse at 50% 42%, rgba(86,30,18,.72), rgba(7,8,11,.98) 66%);
+      opacity:1; visibility:visible; transition:opacity .42s ease, visibility .42s ease;
+    }
+    .boot-splash.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
+    .boot-card {
+      width:min(240px, 76vw); padding:22px 18px 19px; border-radius:23px; text-align:center;
+      background:linear-gradient(150deg, rgba(28,30,35,.93), rgba(9,11,15,.96));
+      border:1px solid rgba(255,132,82,.34); box-shadow:0 24px 70px rgba(0,0,0,.62), 0 0 38px rgba(255,83,39,.14), inset 0 1px rgba(255,255,255,.09);
+      backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    }
+    .boot-emblem-wrap { height:92px; display:flex; align-items:center; justify-content:center; perspective:520px; }
+    .boot-emblem {
+      position:relative; display:inline-block; transform-style:preserve-3d; transform-origin:center;
+      color:#fff6ee; font-size:55px; line-height:1; font-weight:1000; letter-spacing:2px;
+      text-shadow:1px 1px 0 #e0b7a4, 2px 2px 0 #b96c4b, 3px 3px 0 #8e3f2a, 4px 4px 0 #5c261c, 5px 5px 0 #321710,
+        0 0 22px rgba(255,115,65,.58), 0 0 42px rgba(255,68,34,.25);
+      animation:bootEmblemSpin 2.65s cubic-bezier(.45,.04,.55,.96) infinite;
+      filter:drop-shadow(0 10px 12px rgba(0,0,0,.36));
+    }
+    .boot-emblem::before, .boot-emblem::after {
+      content:'ВАЗ'; position:absolute; inset:0; pointer-events:none; transform:translateZ(-7px);
+      color:#702b1d; text-shadow:1px 1px 0 #4e1b14, 2px 2px 0 #2c110d; opacity:.95;
+    }
+    .boot-emblem::after { transform:translateZ(-13px); color:#361710; opacity:.92; }
+    @keyframes bootEmblemSpin {
+      0% { transform:rotateY(-24deg) rotateX(7deg) scale(.96); }
+      50% { transform:rotateY(24deg) rotateX(-7deg) scale(1.02); }
+      100% { transform:rotateY(336deg) rotateX(7deg) scale(.96); }
+    }
+    .boot-kicker { color:#ff9a68; font-size:9px; font-weight:900; letter-spacing:3.2px; margin:4px 0 8px; }
+    .boot-title { color:#f6f2ef; font-size:13px; font-weight:900; letter-spacing:1.8px; }
+    .boot-sub { color:#8f9298; font-size:10px; margin-top:5px; }
+    .boot-progress { width:100%; height:3px; margin-top:16px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.09); }
+    .boot-progress::after { content:''; display:block; width:42%; height:100%; border-radius:8px; background:linear-gradient(90deg,#ff4e2d,#ffb26f); box-shadow:0 0 12px rgba(255,106,58,.65); animation:bootProgress 1.1s ease-in-out infinite; }
+    @keyframes bootProgress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) { .boot-emblem, .boot-progress::after { animation-duration:5s; } }
+
   </style>
 </head>
 <body>
   <div class="portrait-shell" id="portrait-shell">
+  <div class="boot-splash" id="boot-splash" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-emblem-wrap"><div class="boot-emblem">ВАЗ</div></div>
+      <div class="boot-kicker">CLASSIC CAR EXPERIENCE</div>
+      <div class="boot-title">ЖИГУЛИ 3D</div>
+      <div class="boot-sub">Подготавливаем гараж и автомобили</div>
+      <div class="boot-progress"></div>
+    </div>
+  </div>
   <div id="canvas-container"></div>
   <div class="ambient-glow"></div>
 
@@ -1497,8 +1547,8 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    renderer.setClearColor(0x120d0a);
+    renderer.toneMappingExposure = 1.0;
+    renderer.setClearColor(0x090b0f);
     container.appendChild(renderer.domElement);
 
     // Lights
@@ -1537,104 +1587,235 @@
       pmrem.dispose();
     })();
 
-    const ambient = new THREE.AmbientLight(0xffeadb, 0.65);
+    // Balanced showroom lighting: neutral base, warm key, cool rim and soft overhead pools.
+    const hemiLight = new THREE.HemisphereLight(0xc8d7e8, 0x21140f, 0.68);
+    scene.add(hemiLight);
+    const ambient = new THREE.AmbientLight(0xffdfc8, 0.22);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffb380, 1.35);
-    keyLight.position.set(8, 14, 10);
+    const keyLight = new THREE.DirectionalLight(0xffe2c8, 1.72);
+    keyLight.position.set(6.5, 11, 8);
     keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(state.highGfx ? 2048 : 1024, state.highGfx ? 2048 : 1024);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 32;
+    keyLight.shadow.camera.left = -9;
+    keyLight.shadow.camera.right = 9;
+    keyLight.shadow.camera.top = 9;
+    keyLight.shadow.camera.bottom = -8;
+    keyLight.shadow.bias = -0.00018;
+    keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0xff4d00, 1.55, 30);
-    rimLight.position.set(-6, 4, -6);
+    const rimLight = new THREE.PointLight(0xff542b, 1.22, 27, 2);
+    rimLight.position.set(-6.5, 4.8, -5.8);
     scene.add(rimLight);
-    const coolFill = new THREE.PointLight(0x8dbdff, 0.72, 26);
-    coolFill.position.set(7, 3.5, 5);
+    const coolFill = new THREE.PointLight(0x88baff, 0.72, 24, 2);
+    coolFill.position.set(7.5, 3.8, 4.5);
     scene.add(coolFill);
-    const frontSoftbox = new THREE.SpotLight(0xffead9, 1.35, 32, Math.PI / 4.8, 0.55, 1.1);
-    frontSoftbox.position.set(2, 9, 7);
+    const frontSoftbox = new THREE.SpotLight(0xfff0df, 1.55, 30, Math.PI / 4.4, 0.62, 1.15);
+    frontSoftbox.position.set(1.2, 8.5, 7.5);
     frontSoftbox.target.position.set(0, 0.8, 0);
+    frontSoftbox.castShadow = false;
     scene.add(frontSoftbox, frontSoftbox.target);
+    const leftSoftbox = new THREE.SpotLight(0xffffff, 1.12, 24, Math.PI / 5.2, 0.7, 1.2);
+    leftSoftbox.position.set(-5.4, 7.2, 0.5);
+    leftSoftbox.target.position.set(0, 0.65, 0);
+    const rightSoftbox = new THREE.SpotLight(0xffa26e, 0.92, 24, Math.PI / 5.2, 0.72, 1.2);
+    rightSoftbox.position.set(5.2, 7.0, -0.8);
+    rightSoftbox.target.position.set(0, 0.65, 0);
+    scene.add(leftSoftbox, leftSoftbox.target, rightSoftbox, rightSoftbox.target);
 
     // Showcase Group (Menu + Garage)
     const showcaseGroup = new THREE.Group();
     scene.add(showcaseGroup);
 
-    // Garage workshop interior (walls, floor, workbench, tool rack, overhead lamps)
+    // Detailed automotive workshop: concrete floor, roller door, workbench, tool wall and bay lighting.
     (function buildGarageWorkshop() {
-      const floorGeo = new THREE.PlaneGeometry(24, 24);
-      const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1d, roughness: 0.85, metalness: 0.15 });
-      const floor = new THREE.Mesh(floorGeo, floorMat);
+      const garage = showcaseGroup;
+      const metal = new THREE.MeshStandardMaterial({ color: 0x242a31, metalness: 0.72, roughness: 0.42 });
+      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x11161c, metalness: 0.56, roughness: 0.58 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x252a30, metalness: 0.16, roughness: 0.86 });
+      const wallPanelMat = new THREE.MeshStandardMaterial({ color: 0x343a42, metalness: 0.28, roughness: 0.72 });
+      const redMat = new THREE.MeshStandardMaterial({ color: 0x9d2b1d, metalness: 0.52, roughness: 0.34 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x60432f, roughness: 0.62 });
+      const ledWarm = new THREE.MeshBasicMaterial({ color: 0xffb36e });
+      const ledWhite = new THREE.MeshBasicMaterial({ color: 0xe7f1ff });
+      const ledOrange = new THREE.MeshBasicMaterial({ color: 0xff552c });
+      const garageChrome = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, metalness: 0.94, roughness: 0.12 });
+      const rubberMatSharedGarage = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.93 });
+
+      const addBox = (w, h, d, mat, x, y, z, parent = garage) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+
+      // Procedural concrete texture keeps the floor from looking like a flat black plane.
+      const floorCanvas = document.createElement('canvas');
+      floorCanvas.width = floorCanvas.height = 512;
+      const fctx = floorCanvas.getContext('2d');
+      fctx.fillStyle = '#24282e';
+      fctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 2600; i++) {
+        const shade = 28 + Math.floor(Math.random() * 22);
+        fctx.fillStyle = `rgba(${shade},${shade + 2},${shade + 5},${Math.random() * 0.22})`;
+        const r = Math.random() * 2.2 + 0.35;
+        fctx.fillRect(Math.random() * 512, Math.random() * 512, r, r);
+      }
+      fctx.strokeStyle = 'rgba(125,139,153,.12)';
+      fctx.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 64) {
+        fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke();
+        fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke();
+      }
+      const floorTex = new THREE.CanvasTexture(floorCanvas);
+      floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+      floorTex.repeat.set(5, 5);
+      floorTex.encoding = THREE.sRGBEncoding;
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 26),
+        new THREE.MeshStandardMaterial({ map: floorTex, color: 0xc3c5c8, roughness: 0.43, metalness: 0.22 })
+      );
       floor.rotation.x = -Math.PI / 2;
-      floor.position.y = -0.37;
+      floor.position.y = -0.39;
       floor.receiveShadow = true;
-      showcaseGroup.add(floor);
+      garage.add(floor);
 
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0x242120, roughness: 0.9 });
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(22, 7.5, 0.3), wallMat);
-      backWall.position.set(0, 3.3, -7.2);
-      showcaseGroup.add(backWall);
+      // Back and side walls with a dark lower service band.
+      addBox(22, 7.4, 0.32, wallMat, 0, 3.28, -7.55);
+      addBox(0.32, 7.4, 15.4, wallMat, -10.6, 3.28, -0.3);
+      addBox(0.32, 7.4, 15.4, wallMat, 10.6, 3.28, -0.3);
+      addBox(21.75, 1.15, 0.08, darkMetal, 0, 0.72, -7.34);
 
-      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7.5, 16), wallMat);
-      leftWall.position.set(-10.5, 3.3, 0);
-      showcaseGroup.add(leftWall);
+      // Slatted roller door in the background, framed like a real service bay.
+      addBox(10.2, 4.25, 0.12, darkMetal, 0, 2.63, -7.30);
+      for (let y = 0.72; y <= 4.52; y += 0.24) {
+        addBox(10.0, 0.035, 0.055, wallPanelMat, 0, y, -7.215);
+      }
+      addBox(10.55, 0.16, 0.25, metal, 0, 4.86, -7.23);
+      [-5.2, 5.2].forEach(x => addBox(0.12, 4.45, 0.24, metal, x, 2.55, -7.22));
+      addBox(10.8, 0.08, 0.24, ledOrange, 0, 0.52, -7.17);
 
-      const rightWall = leftWall.clone();
-      rightWall.position.x = 10.5;
-      showcaseGroup.add(rightWall);
-
-      // Workbench + red tool cabinet
-      const bench = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 1.1), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.75 }));
-      bench.position.set(-2.6, 0.65, -6.3);
-      showcaseGroup.add(bench);
-
-      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 0.95), new THREE.MeshStandardMaterial({ color: 0x9e2318, metalness: 0.4, roughness: 0.45 }));
-      cabinet.position.set(3.8, 0.45, -6.3);
-      showcaseGroup.add(cabinet);
-
-      // Overhead shop lamps
-      [-3.5, 3.5].forEach(lx => {
-        const lampHousing = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.12, 0.45), new THREE.MeshStandardMaterial({ color: 0x333, metalness: 0.7 }));
-        lampHousing.position.set(lx, 5.8, -1.5);
-        showcaseGroup.add(lampHousing);
-        const tube = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.05, 0.25), new THREE.MeshBasicMaterial({ color: 0xfff3dc }));
-        tube.position.set(lx, 5.73, -1.5);
-        showcaseGroup.add(tube);
+      // Vertical wall ribs, upper service panels and orange safety lines.
+      for (let x = -9.8; x <= 9.8; x += 1.4) {
+        addBox(0.045, 2.2, 0.045, metal, x, 5.55, -7.30);
+      }
+      addBox(21.2, 0.07, 0.06, ledOrange, 0, 5.0, -7.27);
+      [-9.0, 9.0].forEach(x => {
+        addBox(0.045, 5.0, 0.06, ledOrange, x, 2.85, -7.26);
       });
 
-      // Softbox strips and a clean workshop floor with subtle bay markings.
-      [-7.8, 7.8].forEach(x => {
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 4.9, 0.08), new THREE.MeshBasicMaterial({ color: 0xff6a32 }));
-        strip.position.set(x, 2.7, -7.0);
-        showcaseGroup.add(strip);
+      // Left workbench with drawers, tool board, hanging tools and parts trays.
+      addBox(4.6, 0.16, 1.0, woodMat, -6.9, 1.08, -6.05);
+      addBox(4.35, 0.11, 0.82, darkMetal, -6.9, 0.58, -6.05);
+      [-8.85, -6.9, -4.95].forEach(x => {
+        addBox(0.12, 0.98, 0.14, metal, x, 0.54, -6.05);
       });
-      const bayLineMat = new THREE.MeshBasicMaterial({ color: 0x7d3c28, transparent: true, opacity: 0.34 });
-      [-4.7, 4.7].forEach(x => {
-        const bayLine = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.006, 11.5), bayLineMat);
-        bayLine.position.set(x, -0.355, -0.5);
-        showcaseGroup.add(bayLine);
+      for (let i = 0; i < 3; i++) {
+        const drawer = addBox(1.25, 0.19, 0.045, redMat, -6.9, 0.48 + i * 0.24, -5.51);
+        addBox(0.34, 0.035, 0.035, garageChrome, -6.9, 0.48 + i * 0.24, -5.475);
+      }
+      addBox(4.8, 1.55, 0.10, darkMetal, -6.9, 2.55, -7.13);
+      for (let x = -9.0; x <= -4.8; x += 0.35) {
+        for (let y = 1.95; y <= 3.15; y += 0.35) {
+          const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), garageChrome);
+          pin.position.set(x, y, -7.055);
+          garage.add(pin);
+        }
+      }
+      // A few unmistakable tool silhouettes on the pegboard.
+      [-8.55, -7.85, -7.15, -6.45, -5.75].forEach((x, i) => {
+        const handle = addBox(0.065, 0.42 + (i % 2) * 0.13, 0.055, metal, x, 2.62, -6.985);
+        handle.rotation.z = (i - 2) * 0.08;
+        const grip = addBox(0.10, 0.11, 0.07, redMat, x, 2.40 + (i % 2) * 0.08, -6.96);
       });
-      const backSign = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.78, 0.07), new THREE.MeshStandardMaterial({ color: 0x111316, metalness: 0.45, roughness: 0.45, emissive: 0x210b06 }));
-      backSign.position.set(0, 4.15, -7.0);
-      showcaseGroup.add(backSign);
-      const signGlow = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.055, 0.035), new THREE.MeshBasicMaterial({ color: 0xff7138 }));
-      signGlow.position.set(0, 3.86, -6.94);
-      showcaseGroup.add(signGlow);
+      // Bench-top toolbox and parts bins.
+      addBox(1.25, 0.46, 0.66, redMat, -8.55, 1.38, -6.0);
+      addBox(1.30, 0.055, 0.70, metal, -8.55, 1.63, -6.0);
+      [-5.6, -5.1].forEach(x => addBox(0.36, 0.28, 0.46, wallPanelMat, x, 1.28, -6.0));
+
+      // Right side: tall tool cabinet, lift-control box and spare-wheel rack.
+      addBox(1.65, 2.2, 0.9, redMat, 7.3, 0.72, -6.05);
+      addBox(1.73, 0.12, 0.98, metal, 7.3, 1.88, -6.05);
+      for (let y = 0.24; y <= 1.35; y += 0.34) {
+        addBox(1.40, 0.045, 0.055, darkMetal, 7.3, y, -5.58);
+        addBox(0.30, 0.035, 0.035, garageChrome, 7.3, y, -5.53);
+      }
+      addBox(2.25, 0.12, 0.7, metal, 5.9, 2.45, -6.45);
+      for (let i = 0; i < 3; i++) {
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.11, 10, 24), rubberMatSharedGarage);
+        tire.position.set(5.4 + i * 0.72, 2.95, -6.72);
+        tire.rotation.y = Math.PI / 2;
+        garage.add(tire);
+      }
+
+      // Overhead luminous softboxes and ceiling cross beams.
+      [-3.6, 0, 3.6].forEach((x, i) => {
+        addBox(2.9, 0.16, 0.72, darkMetal, x, 5.95, -0.6);
+        addBox(2.62, 0.045, 0.48, ledWhite, x, 5.84, -0.6);
+        addBox(0.06, 0.06, 7.0, metal, x, 6.25, -2.0);
+      });
+      [-8.5, 8.5].forEach(x => {
+        addBox(0.075, 4.8, 0.09, ledOrange, x, 2.8, -1.7);
+        addBox(0.12, 0.12, 0.12, metal, x, 5.25, -1.7);
+      });
+
+      // Safety floor lines and a clearly marked central service bay.
+      const bayLineMat = new THREE.MeshBasicMaterial({ color: 0xd98042, transparent: true, opacity: 0.60 });
+      [-4.6, 4.6].forEach(x => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 13.6), bayLineMat);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(x, -0.375, -0.25);
+        garage.add(line);
+      });
+      const floorStripeMat = new THREE.MeshBasicMaterial({ color: 0x68717d, transparent: true, opacity: 0.20 });
+      [-6.6, 6.6].forEach(z => {
+        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(20, 0.045), floorStripeMat);
+        stripe.rotation.x = -Math.PI / 2;
+        stripe.position.set(0, -0.374, z);
+        garage.add(stripe);
+      });
+
+      // Branded metal sign with illuminated underline.
+      addBox(3.9, 0.84, 0.12, darkMetal, 0, 4.35, -7.03);
+      addBox(3.45, 0.055, 0.04, ledOrange, 0, 3.94, -6.945);
+      const signCanvas = document.createElement('canvas');
+      signCanvas.width = 1024; signCanvas.height = 256;
+      const signCtx = signCanvas.getContext('2d');
+      signCtx.fillStyle = '#11161d'; signCtx.fillRect(0, 0, 1024, 256);
+      signCtx.font = '900 118px Arial'; signCtx.textAlign = 'center'; signCtx.textBaseline = 'middle';
+      signCtx.fillStyle = '#f6eee7'; signCtx.fillText('ЖИГУЛИ  •  GARAGE', 512, 120);
+      signCtx.fillStyle = '#ff7a42'; signCtx.font = '700 35px Arial'; signCtx.fillText('CLASSIC CAR WORKSHOP', 512, 207);
+      const signTex = new THREE.CanvasTexture(signCanvas);
+      signTex.encoding = THREE.sRGBEncoding;
+      const signFace = new THREE.Mesh(new THREE.PlaneGeometry(3.55, 0.72), new THREE.MeshBasicMaterial({ map: signTex }));
+      signFace.position.set(0, 4.35, -6.955);
+      garage.add(signFace);
     })();
-
-    const podiumGeo = new THREE.CylinderGeometry(3.6, 4.0, 0.35, 48);
-    const podiumMat = new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.6, roughness: 0.25 });
+    const podiumGeo = new THREE.CylinderGeometry(3.55, 3.88, 0.28, 64);
+    const podiumMat = new THREE.MeshPhysicalMaterial({ color: 0x171c22, metalness: 0.78, roughness: 0.27, clearcoat: 0.42 });
     const podium = new THREE.Mesh(podiumGeo, podiumMat);
     podium.position.y = -0.2;
     podium.receiveShadow = true;
     showcaseGroup.add(podium);
 
-    const ringGeo = new THREE.TorusGeometry(3.62, 0.05, 16, 64);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff6b2b });
+    const ringGeo = new THREE.TorusGeometry(3.56, 0.035, 12, 96);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff713b });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = -0.02;
     showcaseGroup.add(ring);
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.31, 0.012, 8, 96),
+      new THREE.MeshBasicMaterial({ color: 0x8fa0ad, transparent: true, opacity: 0.42 })
+    );
+    innerRing.rotation.x = Math.PI / 2;
+    innerRing.position.y = -0.055;
+    showcaseGroup.add(innerRing);
 
     // Race Group (Side View 400m)
     const raceGroup = new THREE.Group();
@@ -1831,21 +2012,25 @@
 
       // Sculpted body side profile via ExtrudeGeometry
       const profile = new THREE.Shape();
-      profile.moveTo(-2.04, 0.38);
-      profile.lineTo(2.04, 0.38);
-      profile.lineTo(2.06, 0.82);
-      profile.lineTo(1.22, 0.93);
-      profile.lineTo(0.86, 0.95);
-      profile.lineTo(-1.42, 0.93);
-      profile.lineTo(-2.04, 0.86);
+      profile.moveTo(-2.08, 0.39);
+      profile.lineTo(1.98, 0.39);
+      profile.quadraticCurveTo(2.13, 0.40, 2.14, 0.55);
+      profile.lineTo(2.13, 0.76);
+      profile.quadraticCurveTo(2.11, 0.86, 1.96, 0.89);
+      profile.lineTo(1.22, 0.94);
+      profile.quadraticCurveTo(0.98, 0.97, 0.78, 0.96);
+      profile.lineTo(-1.38, 0.94);
+      profile.quadraticCurveTo(-1.78, 0.92, -2.04, 0.85);
+      profile.quadraticCurveTo(-2.15, 0.82, -2.12, 0.67);
+      profile.lineTo(-2.08, 0.39);
       profile.closePath();
 
       const bodyGeo = new THREE.ExtrudeGeometry(profile, {
         depth: 1.56,
         bevelEnabled: true,
-        bevelThickness: 0.055,
-        bevelSize: 0.038,
-        bevelSegments: 4
+        bevelThickness: 0.065,
+        bevelSize: 0.045,
+        bevelSegments: 6
       });
       bodyGeo.translate(0, 0, -0.78);
       const lowerBody = new THREE.Mesh(bodyGeo, bodyMat);
@@ -1908,6 +2093,51 @@
       // Interior: floor, dash, gauges, seats, headrests, steering wheel + column + shift lever, rearview mirror
       const cabinLength = isWagon ? 2.82 : 1.94;
       const cabinX = isWagon ? -0.46 : -0.18;
+
+      // Continuous stamped-metal cabin shell with an inset side-window opening.
+      const cabinShape = new THREE.Shape();
+      if (isWagon) {
+        cabinShape.moveTo(-1.88, 0.94);
+        cabinShape.lineTo(-1.83, 1.40);
+        cabinShape.quadraticCurveTo(-1.81, 1.53, -1.66, 1.54);
+        cabinShape.lineTo(0.62, 1.54);
+        cabinShape.quadraticCurveTo(0.80, 1.53, 0.90, 1.37);
+        cabinShape.lineTo(1.10, 0.94);
+        cabinShape.closePath();
+        const sideOpening = new THREE.Path();
+        sideOpening.moveTo(-1.68, 1.055);
+        sideOpening.lineTo(-1.58, 1.385);
+        sideOpening.quadraticCurveTo(-1.56, 1.415, -1.50, 1.415);
+        sideOpening.lineTo(0.68, 1.415);
+        sideOpening.lineTo(0.48, 1.055);
+        sideOpening.closePath();
+        cabinShape.holes.push(sideOpening);
+      } else {
+        cabinShape.moveTo(-1.34, 0.94);
+        cabinShape.lineTo(-1.02, 1.40);
+        cabinShape.quadraticCurveTo(-0.96, 1.53, -0.81, 1.54);
+        cabinShape.lineTo(0.58, 1.54);
+        cabinShape.quadraticCurveTo(0.77, 1.53, 0.88, 1.37);
+        cabinShape.lineTo(1.08, 0.94);
+        cabinShape.closePath();
+        const sideOpening = new THREE.Path();
+        sideOpening.moveTo(-1.14, 1.055);
+        sideOpening.lineTo(-0.89, 1.385);
+        sideOpening.quadraticCurveTo(-0.86, 1.415, -0.80, 1.415);
+        sideOpening.lineTo(0.66, 1.415);
+        sideOpening.lineTo(0.47, 1.055);
+        sideOpening.closePath();
+        cabinShape.holes.push(sideOpening);
+      }
+      const cabinGeo = new THREE.ExtrudeGeometry(cabinShape, {
+        depth: 1.50, bevelEnabled: true, bevelThickness: 0.035,
+        bevelSize: 0.025, bevelSegments: 4, curveSegments: 10
+      });
+      cabinGeo.translate(0, 0, -0.75);
+      const cabinShell = new THREE.Mesh(cabinGeo, bodyMat);
+      cabinShell.castShadow = true;
+      cabinShell.receiveShadow = true;
+      car.add(cabinShell);
 
       const floor = new THREE.Mesh(new THREE.BoxGeometry(cabinLength - 0.16, 0.08, 1.40), trimMat);
       floor.position.set(cabinX, 0.92, 0);
@@ -1975,12 +2205,7 @@
       rvMirror.position.set(cabinX + cabinLength * 0.44, 1.36, 0);
       car.add(rvMirror);
 
-      // Roof, gutters, wagon rails
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(cabinLength, 0.085, 1.44), bodyMat);
-      roof.position.set(cabinX, 1.45, 0);
-      roof.castShadow = true;
-      car.add(roof);
-
+      // Roof drip rails and subtle chrome edge trim.
       [-0.73, 0.73].forEach(z => {
         const gutter = new THREE.Mesh(new THREE.BoxGeometry(cabinLength + 0.06, 0.03, 0.03), chromeMat);
         gutter.position.set(cabinX, 1.43, z);
@@ -2281,21 +2506,29 @@
       return car;
     }
 
-    // Связка с путём models/vaz-2101 (поддерживает и файл, и папку с моделью)
+    // Optional high-detail local models. If GLB files are not present, the built-in 3D models remain active.
+    // Put the downloaded models in /models/vaz-2101/ and /models/vaz-2102/.
     const GLTF_MODEL_URLS = {
-      '2101': 'models/vaz-2101',
-      '2102': null
+      '2101': 'models/vaz-2101/scene.gltf',
+      '2102': 'models/vaz-2102/scene.gltf'
     };
 
     const GLTF_FALLBACK_CANDIDATES = {
       '2101': [
-        'models/vaz-2101/scene.gltf',
         'models/vaz-2101/scene.glb',
         'models/vaz-2101/model.gltf',
         'models/vaz-2101/model.glb',
         'models/vaz-2101/vaz-2101.glb',
         'models/vaz-2101.glb',
         'models/vaz-2101.gltf'
+      ],
+      '2102': [
+        'models/vaz-2102/scene.glb',
+        'models/vaz-2102/model.gltf',
+        'models/vaz-2102/model.glb',
+        'models/vaz-2102/vaz-2102.glb',
+        'models/vaz-2102.glb',
+        'models/vaz-2102.gltf'
       ]
     };
 
@@ -2362,8 +2595,16 @@
               const cloned = m.clone();
               cloned.side = THREE.DoubleSide;
               if (cloned.transparent && cloned.opacity === 0) cloned.opacity = 1;
+              if (cloned.isMeshStandardMaterial || cloned.isMeshPhysicalMaterial) {
+                cloned.envMapIntensity = Math.max(1.0, cloned.envMapIntensity || 1.0);
+                cloned.roughness = Math.max(0.2, Math.min(0.72, cloned.roughness == null ? 0.4 : cloned.roughness));
+              }
               if (/body|paint|car|hull|shell|chassis/i.test(cloned.name || obj.name || '')) {
                 cloned.color.copy(tint);
+                if (cloned.isMeshPhysicalMaterial) {
+                  cloned.clearcoat = Math.max(0.35, cloned.clearcoat || 0);
+                  cloned.clearcoatRoughness = 0.18;
+                }
               }
               return cloned;
             });
@@ -2393,7 +2634,7 @@
         if (idx >= candidates.length) {
           gltfFailed[modelKey] = true;
           console.warn('GLTF load error for', modelKey, candidates);
-          showToast('Не удалось загрузить models/vaz-2101 — показан запасной кузов');
+          console.info('Не найден GLB для ВАЗ ' + modelKey + ' — используется встроенная 3D-модель.');
           onLoaded(null);
           return;
         }
@@ -2630,6 +2871,20 @@
     window.addEventListener('resize', handleResize);
     setTimeout(handleResize, 50);
 
+    // Dismiss the startup card only after the first actual WebGL frame has rendered.
+    const bootSplash = document.getElementById('boot-splash');
+    const bootStartedAt = performance.now();
+    let bootHideScheduled = false;
+    function scheduleBootSplashHide() {
+      if (bootHideScheduled || !bootSplash) return;
+      bootHideScheduled = true;
+      const remaining = Math.max(0, 1250 - (performance.now() - bootStartedAt));
+      setTimeout(() => {
+        bootSplash.classList.add('is-hidden');
+        setTimeout(() => { if (bootSplash && bootSplash.parentNode) bootSplash.parentNode.removeChild(bootSplash); }, 500);
+      }, remaining);
+    }
+
     // Animation Loop
     let lastTime = performance.now();
     function animate(now) {
@@ -2642,13 +2897,13 @@
         if (currentScreen === 'garage') {
           showcaseGroup.rotation.y += (userRotY - showcaseGroup.rotation.y) * 0.12;
           showcaseGroup.position.y = 0.85;
-          camera.position.lerp(new THREE.Vector3(0.3, 2.55, 8.15), 0.08);
-          camera.lookAt(0, 0.36, 0);
+          camera.position.lerp(new THREE.Vector3(0.25, 2.8, 8.75), 0.08);
+          camera.lookAt(0, 0.54, -0.15);
         } else {
           showcaseGroup.rotation.y += dt * 0.35;
           showcaseGroup.position.y = 1.15;
-          camera.position.lerp(new THREE.Vector3(0, 2.45, 9.8), 0.06);
-          camera.lookAt(0, 0.15, 0);
+          camera.position.lerp(new THREE.Vector3(0, 2.65, 10.1), 0.06);
+          camera.lookAt(0, 0.32, -0.2);
         }
         if (showcaseCar && showcaseCar.wheels) {
           showcaseCar.wheels.forEach((w, idx) => { const dir = (idx % 2 === 0) ? -1 : 1; w.rotation.z += dir * dt * 3.5; });
@@ -2729,6 +2984,7 @@
       }
 
       renderer.render(scene, camera);
+      scheduleBootSplashHide();
     }
 
     updateHUD();
