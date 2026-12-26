@@ -78,14 +78,15 @@
       top: max(10px, env(safe-area-inset-top));
       left: 10px;
       right: 10px;
+      min-height: 76px;
       z-index: 60;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 10px;
+      padding: 16px 14px;
       background: rgba(16, 13, 12, 0.94);
       border: 2px solid var(--accent);
-      border-radius: 16px;
+      border-radius: 18px;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
@@ -136,7 +137,7 @@
       display: none;
       flex-direction: column;
       justify-content: flex-end;
-      padding: calc(max(58px, env(safe-area-inset-top) + 52px)) 12px max(12px, env(safe-area-inset-bottom));
+      padding: calc(max(98px, env(safe-area-inset-top) + 92px)) 12px max(12px, env(safe-area-inset-bottom));
       overflow-y: auto;
       pointer-events: none;
     }
@@ -152,7 +153,7 @@
     /* Main Menu */
     .menu-header {
       position: absolute;
-      top: calc(max(62px, env(safe-area-inset-top) + 56px));
+      top: calc(max(102px, env(safe-area-inset-top) + 96px));
       left: 0;
       right: 0;
       text-align: center;
@@ -701,7 +702,7 @@
     <button id="btn-back" class="btn-back" style="visibility:hidden;" onclick="goScreen('menu')">← Меню</button>
     <div class="pill">
       <span>🚗</span>
-      <span id="hud-car-name">ВАЗ 2101</span>
+      <span id="hud-car-name" style="display:inline-block; min-width:56px;">&nbsp;</span>
       <span style="opacity:0.4">|</span>
       <span>💰</span>
       <span id="hud-coins">0</span>
@@ -1156,7 +1157,7 @@
     }
 
     function updateHUD() {
-      document.getElementById('hud-car-name').textContent = CAR_DATA[state.car].name;
+      document.getElementById('hud-car-name').innerHTML = '&nbsp;';
       document.getElementById('hud-coins').textContent = state.coins;
       document.getElementById('tab-2101').classList.toggle('active', state.car === '2101');
       document.getElementById('tab-2102').classList.toggle('active', state.car === '2102');
@@ -2061,10 +2062,13 @@
     function rebuildShowcaseCar() {
       const seq = ++showcaseBuildSeq;
       const fallback = createZhiguli(state.colors[state.car], CAR_DATA[state.car].wagon);
-      fallback.position.set(0, 0, 0);
+      fallback.position.set(0, 0.02, 0);
+      fallback.visible = true;
+      fallback.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
       if (showcaseCar) showcaseGroup.remove(showcaseCar);
       showcaseCar = fallback;
       showcaseGroup.add(showcaseCar);
+      showcaseGroup.visible = true;
 
       loadExternalCar(state.car, state.colors[state.car], CAR_DATA[state.car].wagon, (externalCar) => {
         if (!externalCar || seq !== showcaseBuildSeq || currentScreen === 'race') return;
@@ -2276,17 +2280,15 @@
       lastTime = now;
 
       if (currentScreen !== 'race') {
-        // Menu / Garage camera
+        showcaseGroup.position.y = 0;
         if (currentScreen === 'garage') {
           showcaseGroup.rotation.y += (userRotY - showcaseGroup.rotation.y) * 0.12;
-          showcaseGroup.position.y = 0.85;
-          camera.position.lerp(new THREE.Vector3(0, 2.2, 8.6), 0.08);
-          camera.lookAt(0, 0.25, 0);
+          camera.position.lerp(new THREE.Vector3(0, 2.15, 8.2), 0.08);
+          camera.lookAt(0, 0.55, 0);
         } else {
           showcaseGroup.rotation.y += dt * 0.35;
-          showcaseGroup.position.y = 1.15;
-          camera.position.lerp(new THREE.Vector3(0, 2.45, 9.8), 0.06);
-          camera.lookAt(0, 0.15, 0);
+          camera.position.lerp(new THREE.Vector3(0, 2.35, 9.2), 0.06);
+          camera.lookAt(0, 0.35, 0);
         }
         if (showcaseCar && showcaseCar.wheels) {
           showcaseCar.wheels.forEach((w, idx) => { const dir = (idx % 2 === 0) ? -1 : 1; w.rotation.z += dir * dt * 3.5; });
