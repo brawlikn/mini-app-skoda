@@ -32,20 +32,34 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-dark);
+      background: #070504;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .portrait-shell {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      max-width: 480px;
+      max-height: 960px;
+      overflow: hidden;
+      background: var(--bg-dark);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
     }
 
     #canvas-container {
-      position: fixed;
+      position: absolute;
       inset: 0;
       z-index: 1;
     }
 
     /* Animated subtle overlay glow */
     .ambient-glow {
-      position: fixed;
+      position: absolute;
       inset: 0;
       z-index: 2;
       pointer-events: none;
@@ -55,7 +69,7 @@
 
     /* Top HUD */
     .top-bar {
-      position: fixed;
+      position: absolute;
       top: 0;
       left: 0;
       right: 0;
@@ -105,7 +119,7 @@
 
     /* Screens */
     .screen {
-      position: fixed;
+      position: absolute;
       inset: 0;
       z-index: 10;
       display: none;
@@ -390,7 +404,7 @@
 
     /* Race HUD */
     .traffic-light {
-      position: fixed;
+      position: absolute;
       top: 66px;
       left: 50%;
       transform: translateX(-50%);
@@ -630,7 +644,7 @@
 
     /* Modal / Result */
     .toast {
-      position: fixed;
+      position: absolute;
       top: 62px;
       left: 50%;
       transform: translateX(-50%);
@@ -648,7 +662,7 @@
     }
 
     .result-overlay {
-      position: fixed;
+      position: absolute;
       inset: 0;
       z-index: 30;
       background: rgba(0, 0, 0, 0.65);
@@ -665,6 +679,7 @@
   </style>
 </head>
 <body>
+  <div class="portrait-shell" id="portrait-shell">
   <div id="canvas-container"></div>
   <div class="ambient-glow"></div>
 
@@ -932,6 +947,8 @@
         <button class="btn-action" onclick="closeResult('retry')">Ещё раз</button>
       </div>
     </div>
+  </div>
+
   </div>
 
   <script>
@@ -1230,9 +1247,19 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x120d0a, 0.025);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 1000);
+    function getViewportSize() {
+      const shell = document.getElementById('portrait-shell');
+      if (shell) {
+        const r = shell.getBoundingClientRect();
+        return { w: Math.max(1, Math.round(r.width)), h: Math.max(1, Math.round(r.height)) };
+      }
+      return { w: window.innerWidth, h: window.innerHeight };
+    }
+
+    const initVp = getViewportSize();
+    const camera = new THREE.PerspectiveCamera(54, initVp.w / initVp.h, 0.1, 1000);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(initVp.w, initVp.h);
     renderer.setPixelRatio(state.highGfx ? Math.min(window.devicePixelRatio, 2) : 1);
     renderer.shadowMap.enabled = true;
     renderer.setClearColor(0x120d0a);
@@ -1950,7 +1977,7 @@
       document.getElementById('hud-speed').textContent = '0';
       document.getElementById('hud-gear').textContent = '1';
       document.getElementById('hud-time').textContent = '0.00';
-      camera.position.set(-4.8, 3.8, 17.8);
+      camera.position.set(-5.6, 4.3, 23.5);
       camera.lookAt(3.4, 0.95, 0);
     }
 
@@ -2048,11 +2075,14 @@
     }
 
     // Resize
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    function handleResize() {
+      const vp = getViewportSize();
+      camera.aspect = vp.w / vp.h;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+      renderer.setSize(vp.w, vp.h);
+    }
+    window.addEventListener('resize', handleResize);
+    setTimeout(handleResize, 50);
 
     // Animation Loop
     let lastTime = performance.now();
@@ -2065,11 +2095,11 @@
         // Menu / Garage camera
         if (currentScreen === 'garage') {
           showcaseGroup.rotation.y += (userRotY - showcaseGroup.rotation.y) * 0.12;
-          camera.position.lerp(new THREE.Vector3(0, 2.35, 6.2), 0.08);
+          camera.position.lerp(new THREE.Vector3(0, 2.65, 8.8), 0.08);
           camera.lookAt(0, 0.45, 0);
         } else {
           showcaseGroup.rotation.y += dt * 0.35;
-          camera.position.lerp(new THREE.Vector3(0, 2.75, 7.6), 0.06);
+          camera.position.lerp(new THREE.Vector3(0, 3.05, 10.4), 0.06);
           camera.lookAt(0, 0.55, 0);
         }
         if (showcaseCar && showcaseCar.wheels) {
@@ -2145,7 +2175,7 @@
         // Realistic chase camera further back so the full car + nose + rear are cleanly framed
         const carX = playerCar ? playerCar.position.x : 0;
         const speedLag = Math.min(2.4, playerSpeed * 0.06);
-        const desiredCam = new THREE.Vector3(carX - 5.2 - speedLag, 3.75 + Math.min(0.45, playerSpeed * 0.012), 18.2);
+        const desiredCam = new THREE.Vector3(carX - 5.8 - speedLag, 4.25 + Math.min(0.45, playerSpeed * 0.012), 23.8);
         camera.position.lerp(desiredCam, 0.10);
         camera.lookAt(carX + 3.2, 0.95, 0);
       }
