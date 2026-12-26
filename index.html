@@ -939,35 +939,12 @@
     @keyframes bootProgress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
     @media (prefers-reduced-motion: reduce) { .boot-emblem, .boot-progress::after { animation-duration:5s; } }
 
-    /* Real artist-made vehicle models: hosted Sketchfab viewers shown in the garage. */
-    #real-model-stage {
-      position:absolute; z-index:14; display:none; pointer-events:auto;
-      left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 178px);
-      width:calc(100% - 24px); max-width:460px; height:min(30vh, 232px);
-      margin:0 auto; overflow:hidden; border-radius:18px;
-      border:1px solid rgba(255,137,82,.34);
-      background:linear-gradient(145deg,rgba(18,19,23,.96),rgba(7,8,11,.98));
-      box-shadow:0 18px 38px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.07);
-    }
-    #real-model-stage.active { display:block; }
-    #real-model-frame { display:block; width:100%; height:calc(100% - 23px); border:0; background:#0b0d11; }
-    .real-model-credit {
-      height:23px; display:flex; align-items:center; justify-content:space-between; gap:8px;
-      padding:0 9px; color:#b6b4b1; background:rgba(7,8,11,.96);
-      font-size:9px; letter-spacing:.2px; white-space:nowrap; overflow:hidden;
-    }
-    .real-model-credit span { overflow:hidden; text-overflow:ellipsis; }
-    .real-model-credit a { flex:none; color:#ffad7c; text-decoration:none; font-weight:800; }
-    .real-model-note {
-      margin:0 2px 8px; text-align:center; color:#99938f; font-size:9px; line-height:1.35;
-    }
-    @media (max-height:740px) {
-      #real-model-stage { top:calc(env(safe-area-inset-top, 0px) + 154px); height:min(27vh, 194px); }
-    }
-    @media (max-width:360px) {
-      #real-model-stage { left:9px; right:9px; width:calc(100% - 18px); }
-      .real-model-credit { font-size:8px; }
-    }
+    /* Native GLB car models are rendered directly by the Three.js scene. */
+    .real-model-note { margin:0 2px 6px; text-align:center; color:#aaa39d; font-size:9px; line-height:1.4; }
+    .model-credits { margin:0 2px 8px; color:#8f9298; font-size:8px; line-height:1.45; text-align:center; }
+    .model-credits summary { color:#c1b6ad; cursor:pointer; font-weight:800; letter-spacing:.3px; }
+    .model-credits a { color:#ffad7c; text-decoration:none; }
+    .model-credits div { padding:5px 3px 0; }
 
     /* Final mobile layout: extra clearance below the Telegram top controls. */
     .top-bar { top: calc(env(safe-area-inset-top, 0px) + 94px); }
@@ -1056,16 +1033,6 @@
 
   <!-- 2. GARAGE -->
   <div id="screen-garage" class="screen">
-    <div id="real-model-stage" aria-label="Реальная 3D-модель выбранного автомобиля">
-      <iframe id="real-model-frame" title="3D-модель автомобиля на Sketchfab"
-        allow="autoplay; fullscreen; xr-spatial-tracking"
-        allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true"
-        loading="lazy"></iframe>
-      <div class="real-model-credit">
-        <span id="real-model-credit-text">3D-модель от автора · Sketchfab · CC Attribution</span>
-        <a id="real-model-source" href="https://sketchfab.com" target="_blank" rel="noopener noreferrer">Источник ↗</a>
-      </div>
-    </div>
     <div class="panel interactive">
       <div class="car-tabs" id="car-tabs"></div>
       <div class="garage-status-line">
@@ -1077,7 +1044,17 @@
         <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Цвет кузова:</span>
         <div class="swatch-list" id="swatch-list"></div>
       </div>
-      <div class="real-model-note">Реальная модель загружается из Sketchfab. В гонке используется облегчённая игровая модель.</div>
+      <div class="real-model-note" id="garage-model-note">ВАЗ-2102, 2106, 2109 и 2170 загружаются как настоящие GLB-модели прямо в сцену. Для ВАЗ-2101 пока используется встроенная модель.</div>
+      <details class="model-credits">
+        <summary>Авторы 3D-моделей · CC BY 4.0</summary>
+        <div>
+          ВАЗ-2102 — StuntCarsVehicle · <a href="https://sketchfab.com/3d-models/vaz-2102-440645beca4f499db11a8ea8bcf240cf" target="_blank" rel="noopener noreferrer">источник</a><br>
+          ВАЗ-2106 — mirvaliyev2000 · <a href="https://sketchfab.com/3d-models/vaz-2106-fe54951ce9b64b4f9cee3168ab477aae" target="_blank" rel="noopener noreferrer">источник</a><br>
+          ВАЗ-2109 — mamont nikita · <a href="https://sketchfab.com/3d-models/vaz-2109-cae567b477284a0c978da6e68d660200" target="_blank" rel="noopener noreferrer">источник</a><br>
+          ВАЗ-2170 — EREMA_GEP · <a href="https://sketchfab.com/3d-models/lada-priora-vaz-2170-4c67aa9408564f989460878c374dcb0f" target="_blank" rel="noopener noreferrer">источник</a><br>
+          Все четыре загруженных файла содержат лицензию Creative Commons Attribution 4.0.
+        </div>
+      </details>
       <div style="font-size:10px; color:var(--text-muted); text-align:center; line-height:1.55; margin-bottom:10px;">
         <span style="color:#ffb07b; font-weight:800;">ПЕРЕД</span> — круглые фары и решётка
         <span style="opacity:.55;"> • </span>
@@ -1761,7 +1738,6 @@
       state.car = model;
       saveState();
       rebuildShowcaseCar();
-      syncSketchfabModelPreview();
     }
 
     function buyDealershipCar(model) {
@@ -2899,34 +2875,27 @@
       return car;
     }
 
-    // Optional high-detail local models. If GLB files are not present, the built-in 3D models remain active.
-    // Put the downloaded models in /models/vaz-2101/ and /models/vaz-2102/.
+    // Native GLB vehicle assets. These files are loaded into the actual Three.js scene,
+    // not displayed in an iframe. Keep the models folder beside index.html on GitHub Pages.
     const GLTF_MODEL_URLS = {
-      '2101': 'models/vaz-2101/scene.gltf',
-      '2102': 'models/vaz-2102/scene.gltf'
+      '2102': 'models/vaz_2102.glb',
+      '2106': 'models/vaz_2106.glb',
+      '2109': 'models/vaz_2109.glb',
+      '2170': 'models/lada_priora_vaz-2170.glb'
     };
 
-    const GLTF_FALLBACK_CANDIDATES = {
-      '2101': [
-        'models/vaz-2101/scene.glb',
-        'models/vaz-2101/model.gltf',
-        'models/vaz-2101/model.glb',
-        'models/vaz-2101/vaz-2101.glb',
-        'models/vaz-2101.glb',
-        'models/vaz-2101.gltf'
-      ],
-      '2102': [
-        'models/vaz-2102/scene.glb',
-        'models/vaz-2102/model.gltf',
-        'models/vaz-2102/model.glb',
-        'models/vaz-2102/vaz-2102.glb',
-        'models/vaz-2102.glb',
-        'models/vaz-2102.gltf'
-      ]
+    // Orientation was checked against each GLB's body/lighting geometry.
+    // After rotation, every vehicle points along +X (the forward/race direction).
+    const GLTF_MODEL_YAW = {
+      '2102': -Math.PI / 2, // model nose is -Z
+      '2106':  Math.PI / 2, // model nose is +Z
+      '2109': -Math.PI / 2, // model nose is -Z
+      '2170':  0            // model nose is +X
     };
 
-    const gltfCache = {};
-    const gltfFailed = {};
+    const gltfCache = Object.create(null);
+    const gltfPending = Object.create(null);
+    const gltfFailed = Object.create(null);
     const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
     if (gltfLoader && typeof gltfLoader.setCrossOrigin === 'function') {
       gltfLoader.setCrossOrigin('anonymous');
@@ -2935,11 +2904,75 @@
     function resolveModelUrl(url) {
       if (!url) return null;
       if (/^(https?:|blob:|data:|\/)/i.test(url)) return url;
-      try {
-        return new URL(url, window.location.href).href;
-      } catch (e) {
-        return url;
-      }
+      try { return new URL(url, window.location.href).href; }
+      catch (e) { return url; }
+    }
+
+    function makeNativeCarFromGLTF(modelKey, templateScene) {
+      const root = templateScene.clone(true);
+      root.rotation.set(0, GLTF_MODEL_YAW[modelKey] || 0, 0);
+      root.updateMatrixWorld(true);
+
+      // The 2106 download includes a huge, perfectly flat ground plane. Remove it,
+      // otherwise it dominates the bounding box and makes the car tiny in the garage.
+      const removeMeshes = [];
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        if (modelKey === '2106') {
+          const meshBox = new THREE.Box3().setFromObject(obj);
+          const meshSize = new THREE.Vector3();
+          meshBox.getSize(meshSize);
+          if (meshSize.y < 0.012 && Math.max(meshSize.x, meshSize.z) > 5) {
+            removeMeshes.push(obj);
+            return;
+          }
+        }
+      });
+      removeMeshes.forEach((obj) => { if (obj.parent) obj.parent.remove(obj); });
+      root.updateMatrixWorld(true);
+
+      const rawBox = new THREE.Box3().setFromObject(root);
+      const rawSize = new THREE.Vector3();
+      rawBox.getSize(rawSize);
+      const length = Math.max(rawSize.x, rawSize.z);
+      if (!isFinite(length) || length < 0.01) return null;
+
+      // Match the scale of the built-in VAZ-2101 so the garage and race camera
+      // frame every real model consistently, despite different exporter units.
+      root.scale.setScalar(4.25 / length);
+      root.updateMatrixWorld(true);
+
+      const scaledBox = new THREE.Box3().setFromObject(root);
+      const center = new THREE.Vector3();
+      scaledBox.getCenter(center);
+      root.position.x -= center.x;
+      root.position.y -= scaledBox.min.y;
+      root.position.z -= center.z;
+      root.updateMatrixWorld(true);
+
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        obj.frustumCulled = true;
+        const sourceMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        const clonedMats = sourceMats.map((mat) => {
+          if (!mat) return mat;
+          const cloned = mat.clone();
+          if (cloned.isMeshStandardMaterial || cloned.isMeshPhysicalMaterial) {
+            cloned.envMapIntensity = Math.max(0.65, cloned.envMapIntensity || 0.65);
+          }
+          return cloned;
+        });
+        obj.material = Array.isArray(obj.material) ? clonedMats : clonedMats[0];
+      });
+
+      const wrapper = new THREE.Group();
+      wrapper.add(root);
+      wrapper.userData.modelKey = modelKey;
+      wrapper.userData.nativeGLB = true;
+      wrapper.wheels = []; // preserve the downloaded wheel assemblies without altering their local axes
+      return wrapper;
     }
 
     function loadExternalCar(modelKey, colorHex, isWagon, onLoaded) {
@@ -2950,190 +2983,74 @@
         return;
       }
 
-      const applyTintAndNormalize = (templateScene) => {
-        const root = templateScene.clone(true);
-        const box = new THREE.Box3().setFromObject(root);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        // Нормализуем длину машины под масштаб сцены (~4.35 ед.)
-        const scale = 4.35 / maxDim;
-        root.scale.setScalar(scale);
-
-        // Если модель развёрнута носом по Z вместо X, поворачиваем её вдоль трассы
-        if (size.z > size.x * 1.25) {
-          root.rotation.y = Math.PI / 2;
+      const deliver = (templateScene) => {
+        if (!templateScene) { onLoaded(null); return; }
+        try { onLoaded(makeNativeCarFromGLTF(modelKey, templateScene)); }
+        catch (error) {
+          console.warn('Не удалось подготовить GLB ВАЗ ' + modelKey, error);
+          onLoaded(null);
         }
-
-        root.updateMatrixWorld(true);
-        const scaledBox = new THREE.Box3().setFromObject(root);
-        const center = new THREE.Vector3();
-        scaledBox.getCenter(center);
-        root.position.set(
-          root.position.x - center.x,
-          root.position.y - scaledBox.min.y,
-          root.position.z - center.z
-        );
-
-        const tint = new THREE.Color(colorHex);
-        const wheels = [];
-        root.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-            obj.frustumCulled = false;
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            obj.material = mats.map((m) => {
-              if (!m) return m;
-              const cloned = m.clone();
-              cloned.side = THREE.DoubleSide;
-              if (cloned.transparent && cloned.opacity === 0) cloned.opacity = 1;
-              if (cloned.isMeshStandardMaterial || cloned.isMeshPhysicalMaterial) {
-                cloned.envMapIntensity = Math.max(1.0, cloned.envMapIntensity || 1.0);
-                cloned.roughness = Math.max(0.2, Math.min(0.72, cloned.roughness == null ? 0.4 : cloned.roughness));
-              }
-              if (/body|paint|car|hull|shell|chassis/i.test(cloned.name || obj.name || '')) {
-                cloned.color.copy(tint);
-                if (cloned.isMeshPhysicalMaterial) {
-                  cloned.clearcoat = Math.max(0.35, cloned.clearcoat || 0);
-                  cloned.clearcoatRoughness = 0.18;
-                }
-              }
-              return cloned;
-            });
-            if (!Array.isArray(obj.material)) obj.material = obj.material[0];
-          }
-          if (/wheel|tire|rim| tyre/i.test(obj.name || '')) {
-            wheels.push(obj);
-          }
-        });
-
-        const wrapper = new THREE.Group();
-        wrapper.add(root);
-        wrapper.wheels = wheels;
-        return wrapper;
       };
 
-      if (gltfCache[modelKey]) {
-        onLoaded(applyTintAndNormalize(gltfCache[modelKey]));
+      if (gltfCache[modelKey]) { deliver(gltfCache[modelKey]); return; }
+      if (gltfPending[modelKey]) {
+        gltfPending[modelKey].then(deliver).catch(() => onLoaded(null));
         return;
       }
 
-      const candidates = [rawUrl].concat(GLTF_FALLBACK_CANDIDATES[modelKey] || [])
-        .map(resolveModelUrl)
-        .filter((u, idx, arr) => u && arr.indexOf(u) === idx);
-
-      const tryLoadCandidate = (idx) => {
-        if (idx >= candidates.length) {
-          gltfFailed[modelKey] = true;
-          console.warn('GLTF load error for', modelKey, candidates);
-          console.info('Не найден GLB для ВАЗ ' + modelKey + ' — используется встроенная 3D-модель.');
-          onLoaded(null);
-          return;
-        }
-        const candidateUrl = candidates[idx];
+      gltfPending[modelKey] = new Promise((resolve) => {
         gltfLoader.load(
-          candidateUrl,
+          url,
           (gltf) => {
             const sceneObj = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-            if (!sceneObj) {
-              tryLoadCandidate(idx + 1);
-              return;
-            }
+            if (!sceneObj) { gltfFailed[modelKey] = true; resolve(null); return; }
             gltfCache[modelKey] = sceneObj;
-            onLoaded(applyTintAndNormalize(sceneObj));
+            resolve(sceneObj);
           },
           undefined,
-          () => tryLoadCandidate(idx + 1)
+          (error) => {
+            gltfFailed[modelKey] = true;
+            console.warn('GLB не загрузился:', url, error);
+            resolve(null);
+          }
         );
-      };
-
-      tryLoadCandidate(0);
-    }
-
-    // Artist-created real models are embedded from Sketchfab's hosted viewer.
-    // The viewer is used in the garage; the lightweight Three.js vehicle remains the in-game physics/race proxy.
-    // Each model is released under Sketchfab's displayed CC Attribution license. Keep these credits visible.
-    const SKETCHFAB_CAR_MODELS = {
-      '2101': {
-        uid: '95d34f63b5b14e2197fd41383776e031',
-        author: 'Javkal',
-        title: 'VAZ 2101',
-        url: 'https://sketchfab.com/3d-models/vaz-2101-95d34f63b5b14e2197fd41383776e031'
-      },
-      '2102': {
-        uid: 'fdf70c9c615c4654bd08a8ce72add39b',
-        author: 'slatoric',
-        title: 'VAZ 2102',
-        url: 'https://sketchfab.com/3d-models/vaz-2102-2102-fdf70c9c615c4654bd08a8ce72add39b'
-      },
-      '2106': {
-        uid: 'fe54951ce9b64b4f9cee3168ab477aae',
-        author: 'mirvaliyev_3d',
-        title: 'VAZ 2106',
-        url: 'https://sketchfab.com/3d-models/vaz-2106-fe54951ce9b64b4f9cee3168ab477aae'
-      },
-      '2109': {
-        uid: 'cae567b477284a0c978da6e68d660200',
-        author: 'Ford mondeo',
-        title: 'VAZ 2109',
-        url: 'https://sketchfab.com/3d-models/vaz-2109-cae567b477284a0c978da6e68d660200'
-      },
-      '2170': {
-        uid: '8e04c24b03fc4a8fb01c6c064dbd6074',
-        author: 'Haderium',
-        title: 'VAZ Priora 2170',
-        url: 'https://sketchfab.com/3d-models/vaz-priora-free-8e04c24b03fc4a8fb01c6c064dbd6074'
-      }
-    };
-    let sketchfabLoadedUid = '';
-
-    function syncSketchfabModelPreview() {
-      const stage = document.getElementById('real-model-stage');
-      const frame = document.getElementById('real-model-frame');
-      const credit = document.getElementById('real-model-credit-text');
-      const source = document.getElementById('real-model-source');
-      if (!stage || !frame) return;
-
-      const record = SKETCHFAB_CAR_MODELS[state.car];
-      const isGarage = currentScreen === 'garage' && !!record;
-      stage.classList.toggle('active', isGarage);
-
-      // Avoid showing two different cars on top of each other while the hosted viewer is in use.
-      if (showcaseCar) showcaseCar.visible = !isGarage;
-      if (!isGarage) return;
-
-      if (credit) credit.textContent = `${record.title} · модель ${record.author} · CC Attribution`;
-      if (source) {
-        source.href = record.url;
-        source.textContent = 'Автор и модель ↗';
-      }
-      if (sketchfabLoadedUid !== record.uid) {
-        sketchfabLoadedUid = record.uid;
-        frame.src = `https://sketchfab.com/models/${record.uid}/embed?autostart=1&preload=1&ui_theme=dark&ui_infos=0&ui_hint=0`;
-      }
+      }).then((sceneObj) => {
+        delete gltfPending[modelKey];
+        return sceneObj;
+      });
+      gltfPending[modelKey].then(deliver).catch(() => onLoaded(null));
     }
 
     let showcaseCar = null;
     let showcaseBuildSeq = 0;
     function rebuildShowcaseCar() {
       const seq = ++showcaseBuildSeq;
-      const fallback = createVehicleModel(state.car, state.colors[state.car] || '#d9381e');
+      const modelKey = state.car;
+      const fallback = createVehicleModel(modelKey, state.colors[modelKey] || '#d9381e');
       fallback.position.set(0, 0, 0);
       if (showcaseCar) showcaseCarPivot.remove(showcaseCar);
       showcaseCar = fallback;
       showcaseCarPivot.add(showcaseCar);
 
-      if (state.car === '2101' || state.car === '2102') {
-        loadExternalCar(state.car, state.colors[state.car], CAR_DATA[state.car].wagon, (externalCar) => {
-          if (!externalCar || seq !== showcaseBuildSeq || currentScreen === 'race') return;
-          if (showcaseCar) showcaseCarPivot.remove(showcaseCar);
-          showcaseCar = externalCar;
-          showcaseCarPivot.add(showcaseCar);
-          syncSketchfabModelPreview();
-        });
+      const note = document.getElementById('garage-model-note');
+      if (note) {
+        note.textContent = GLTF_MODEL_URLS[modelKey]
+          ? 'Загружаем настоящую GLB-модель прямо в 3D-гараж…'
+          : 'Для ВАЗ-2101 пока используется встроенная 3D-модель. Остальные загруженные машины используют GLB.';
       }
-      syncSketchfabModelPreview();
+
+      if (!GLTF_MODEL_URLS[modelKey]) return;
+      loadExternalCar(modelKey, state.colors[modelKey], CAR_DATA[modelKey] && CAR_DATA[modelKey].wagon, (externalCar) => {
+        if (seq !== showcaseBuildSeq || currentScreen === 'race') return;
+        if (!externalCar) {
+          if (note) note.textContent = 'Не удалось загрузить GLB. Проверь, что папка models загружена рядом с index.html. Временно показана встроенная модель.';
+          return;
+        }
+        if (showcaseCar) showcaseCarPivot.remove(showcaseCar);
+        showcaseCar = externalCar;
+        showcaseCarPivot.add(showcaseCar);
+        if (note) note.textContent = 'Настоящая 3D-модель GLB загружена в сцену гаража.';
+      });
     }
     rebuildShowcaseCar();
 
@@ -3666,9 +3583,12 @@
     let playerCar = null;
     let oppCar = null;
 
+    let raceModelBuildSeq = 0;
     function setupRaceCars() {
+      const seq = ++raceModelBuildSeq;
       if (playerCar) raceGroup.remove(playerCar);
       if (oppCar) raceGroup.remove(oppCar);
+
       playerCar = createVehicleModel(state.car, state.colors[state.car] || '#d9381e');
       playerCar.position.set(0, 0, 2.2);
       raceGroup.add(playerCar);
@@ -3678,16 +3598,24 @@
       oppCar.position.set(0, 0, -2.2);
       raceGroup.add(oppCar);
 
-      if (state.car === '2101' || state.car === '2102') {
-        loadExternalCar(state.car, state.colors[state.car], CAR_DATA[state.car].wagon, (ext) => {
-          if (!ext || currentScreen !== 'race') return;
-          const x = playerCar ? playerCar.position.x : 0;
-          if (playerCar) raceGroup.remove(playerCar);
-          playerCar = ext;
-          playerCar.position.set(x, 0, 2.2);
-          raceGroup.add(playerCar);
-        });
-      }
+      // Replace the temporary race proxies with the same actual GLB models used in the garage.
+      loadExternalCar(state.car, state.colors[state.car], CAR_DATA[state.car] && CAR_DATA[state.car].wagon, (realPlayer) => {
+        if (!realPlayer || seq !== raceModelBuildSeq || currentScreen !== 'race') return;
+        const currentX = playerCar ? playerCar.position.x : 0;
+        if (playerCar) raceGroup.remove(playerCar);
+        playerCar = realPlayer;
+        playerCar.position.set(currentX, 0, 2.2);
+        raceGroup.add(playerCar);
+      });
+
+      loadExternalCar(rivalInfo.model, rivalInfo.color, CAR_DATA[rivalInfo.model] && CAR_DATA[rivalInfo.model].wagon, (realRival) => {
+        if (!realRival || seq !== raceModelBuildSeq || currentScreen !== 'race') return;
+        const currentX = oppCar ? oppCar.position.x : 0;
+        if (oppCar) raceGroup.remove(oppCar);
+        oppCar = realRival;
+        oppCar.position.set(currentX, 0, -2.2);
+        raceGroup.add(oppCar);
+      });
     }
 
     // Race Logic
@@ -3838,7 +3766,6 @@
         showcaseGroup.visible = true;
         raceGroup.visible = false;
       }
-      syncSketchfabModelPreview();
       updateHUD();
     }
 
