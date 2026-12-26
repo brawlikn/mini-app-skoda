@@ -939,6 +939,36 @@
     @keyframes bootProgress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
     @media (prefers-reduced-motion: reduce) { .boot-emblem, .boot-progress::after { animation-duration:5s; } }
 
+    /* Real artist-made vehicle models: hosted Sketchfab viewers shown in the garage. */
+    #real-model-stage {
+      position:absolute; z-index:14; display:none; pointer-events:auto;
+      left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 178px);
+      width:calc(100% - 24px); max-width:460px; height:min(30vh, 232px);
+      margin:0 auto; overflow:hidden; border-radius:18px;
+      border:1px solid rgba(255,137,82,.34);
+      background:linear-gradient(145deg,rgba(18,19,23,.96),rgba(7,8,11,.98));
+      box-shadow:0 18px 38px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.07);
+    }
+    #real-model-stage.active { display:block; }
+    #real-model-frame { display:block; width:100%; height:calc(100% - 23px); border:0; background:#0b0d11; }
+    .real-model-credit {
+      height:23px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:0 9px; color:#b6b4b1; background:rgba(7,8,11,.96);
+      font-size:9px; letter-spacing:.2px; white-space:nowrap; overflow:hidden;
+    }
+    .real-model-credit span { overflow:hidden; text-overflow:ellipsis; }
+    .real-model-credit a { flex:none; color:#ffad7c; text-decoration:none; font-weight:800; }
+    .real-model-note {
+      margin:0 2px 8px; text-align:center; color:#99938f; font-size:9px; line-height:1.35;
+    }
+    @media (max-height:740px) {
+      #real-model-stage { top:calc(env(safe-area-inset-top, 0px) + 154px); height:min(27vh, 194px); }
+    }
+    @media (max-width:360px) {
+      #real-model-stage { left:9px; right:9px; width:calc(100% - 18px); }
+      .real-model-credit { font-size:8px; }
+    }
+
     /* Final mobile layout: extra clearance below the Telegram top controls. */
     .top-bar { top: calc(env(safe-area-inset-top, 0px) + 94px); }
     .screen { padding-top: calc(max(174px, env(safe-area-inset-top, 0px) + 164px)); }
@@ -1026,6 +1056,16 @@
 
   <!-- 2. GARAGE -->
   <div id="screen-garage" class="screen">
+    <div id="real-model-stage" aria-label="Реальная 3D-модель выбранного автомобиля">
+      <iframe id="real-model-frame" title="3D-модель автомобиля на Sketchfab"
+        allow="autoplay; fullscreen; xr-spatial-tracking"
+        allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true"
+        loading="lazy"></iframe>
+      <div class="real-model-credit">
+        <span id="real-model-credit-text">3D-модель от автора · Sketchfab · CC Attribution</span>
+        <a id="real-model-source" href="https://sketchfab.com" target="_blank" rel="noopener noreferrer">Источник ↗</a>
+      </div>
+    </div>
     <div class="panel interactive">
       <div class="car-tabs" id="car-tabs"></div>
       <div class="garage-status-line">
@@ -1037,11 +1077,12 @@
         <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Цвет кузова:</span>
         <div class="swatch-list" id="swatch-list"></div>
       </div>
+      <div class="real-model-note">Реальная модель загружается из Sketchfab. В гонке используется облегчённая игровая модель.</div>
       <div style="font-size:10px; color:var(--text-muted); text-align:center; line-height:1.55; margin-bottom:10px;">
         <span style="color:#ffb07b; font-weight:800;">ПЕРЕД</span> — круглые фары и решётка
         <span style="opacity:.55;"> • </span>
         <span style="color:#ff7777; font-weight:800;">ЗАД</span> — красные фонари
-        <div style="margin-top:3px;">Свайпайте, чтобы осмотреть автомобиль со всех сторон</div>
+        <div style="margin-top:3px;">Перетаскивайте 3D-модель пальцем, чтобы осмотреть её со всех сторон</div>
       </div>
       <div class="garage-actions">
         <button class="btn-secondary" onclick="openSpecs()"><span class="btn-secondary-icon">⌁</span> Характеристики</button>
@@ -1720,6 +1761,7 @@
       state.car = model;
       saveState();
       rebuildShowcaseCar();
+      syncSketchfabModelPreview();
     }
 
     function buyDealershipCar(model) {
@@ -3009,6 +3051,69 @@
       tryLoadCandidate(0);
     }
 
+    // Artist-created real models are embedded from Sketchfab's hosted viewer.
+    // The viewer is used in the garage; the lightweight Three.js vehicle remains the in-game physics/race proxy.
+    // Each model is released under Sketchfab's displayed CC Attribution license. Keep these credits visible.
+    const SKETCHFAB_CAR_MODELS = {
+      '2101': {
+        uid: '95d34f63b5b14e2197fd41383776e031',
+        author: 'Javkal',
+        title: 'VAZ 2101',
+        url: 'https://sketchfab.com/3d-models/vaz-2101-95d34f63b5b14e2197fd41383776e031'
+      },
+      '2102': {
+        uid: 'fdf70c9c615c4654bd08a8ce72add39b',
+        author: 'slatoric',
+        title: 'VAZ 2102',
+        url: 'https://sketchfab.com/3d-models/vaz-2102-2102-fdf70c9c615c4654bd08a8ce72add39b'
+      },
+      '2106': {
+        uid: 'fe54951ce9b64b4f9cee3168ab477aae',
+        author: 'mirvaliyev_3d',
+        title: 'VAZ 2106',
+        url: 'https://sketchfab.com/3d-models/vaz-2106-fe54951ce9b64b4f9cee3168ab477aae'
+      },
+      '2109': {
+        uid: 'cae567b477284a0c978da6e68d660200',
+        author: 'Ford mondeo',
+        title: 'VAZ 2109',
+        url: 'https://sketchfab.com/3d-models/vaz-2109-cae567b477284a0c978da6e68d660200'
+      },
+      '2170': {
+        uid: '8e04c24b03fc4a8fb01c6c064dbd6074',
+        author: 'Haderium',
+        title: 'VAZ Priora 2170',
+        url: 'https://sketchfab.com/3d-models/vaz-priora-free-8e04c24b03fc4a8fb01c6c064dbd6074'
+      }
+    };
+    let sketchfabLoadedUid = '';
+
+    function syncSketchfabModelPreview() {
+      const stage = document.getElementById('real-model-stage');
+      const frame = document.getElementById('real-model-frame');
+      const credit = document.getElementById('real-model-credit-text');
+      const source = document.getElementById('real-model-source');
+      if (!stage || !frame) return;
+
+      const record = SKETCHFAB_CAR_MODELS[state.car];
+      const isGarage = currentScreen === 'garage' && !!record;
+      stage.classList.toggle('active', isGarage);
+
+      // Avoid showing two different cars on top of each other while the hosted viewer is in use.
+      if (showcaseCar) showcaseCar.visible = !isGarage;
+      if (!isGarage) return;
+
+      if (credit) credit.textContent = `${record.title} · модель ${record.author} · CC Attribution`;
+      if (source) {
+        source.href = record.url;
+        source.textContent = 'Автор и модель ↗';
+      }
+      if (sketchfabLoadedUid !== record.uid) {
+        sketchfabLoadedUid = record.uid;
+        frame.src = `https://sketchfab.com/models/${record.uid}/embed?autostart=1&preload=1&ui_theme=dark&ui_infos=0&ui_hint=0`;
+      }
+    }
+
     let showcaseCar = null;
     let showcaseBuildSeq = 0;
     function rebuildShowcaseCar() {
@@ -3025,8 +3130,10 @@
           if (showcaseCar) showcaseCarPivot.remove(showcaseCar);
           showcaseCar = externalCar;
           showcaseCarPivot.add(showcaseCar);
+          syncSketchfabModelPreview();
         });
       }
+      syncSketchfabModelPreview();
     }
     rebuildShowcaseCar();
 
@@ -3731,6 +3838,7 @@
         showcaseGroup.visible = true;
         raceGroup.visible = false;
       }
+      syncSketchfabModelPreview();
       updateHUD();
     }
 
