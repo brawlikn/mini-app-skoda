@@ -391,6 +391,15 @@
       transition: transform 0.12s ease;
     }
 
+    .swatch-custom {
+      position: relative;
+      display: inline-block;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .swatch.swatch-custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+    .swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
     .swatch.active {
       border-color: #fff;
       transform: scale(1.16);
@@ -1044,15 +1053,16 @@
         <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Цвет кузова:</span>
         <div class="swatch-list" id="swatch-list"></div>
       </div>
-      <div class="real-model-note" id="garage-model-note">ВАЗ-2102, 2106, 2109 и 2170 загружаются как настоящие GLB-модели прямо в сцену. Для ВАЗ-2101 пока используется встроенная модель.</div>
+      <div class="real-model-note" id="garage-model-note">Модели ВАЗ-2101, 2102, 2106, 2109 и 2170 загружаются прямо в 3D-сцену.</div>
       <details class="model-credits">
         <summary>Авторы 3D-моделей · CC BY 4.0</summary>
         <div>
+          ВАЗ-2101 — zhe_kan · <a href="https://sketchfab.com/3d-models/vaz-2101-1970-1980-0118711b3925493a9ed2f07beb79b0f0" target="_blank" rel="noopener noreferrer">источник</a><br>
           ВАЗ-2102 — StuntCarsVehicle · <a href="https://sketchfab.com/3d-models/vaz-2102-440645beca4f499db11a8ea8bcf240cf" target="_blank" rel="noopener noreferrer">источник</a><br>
           ВАЗ-2106 — mirvaliyev2000 · <a href="https://sketchfab.com/3d-models/vaz-2106-fe54951ce9b64b4f9cee3168ab477aae" target="_blank" rel="noopener noreferrer">источник</a><br>
           ВАЗ-2109 — mamont nikita · <a href="https://sketchfab.com/3d-models/vaz-2109-cae567b477284a0c978da6e68d660200" target="_blank" rel="noopener noreferrer">источник</a><br>
           ВАЗ-2170 — EREMA_GEP · <a href="https://sketchfab.com/3d-models/lada-priora-vaz-2170-4c67aa9408564f989460878c374dcb0f" target="_blank" rel="noopener noreferrer">источник</a><br>
-          Все четыре загруженных файла содержат лицензию Creative Commons Attribution 4.0.
+          Все пять файлов содержат лицензию Creative Commons Attribution 4.0.
         </div>
       </details>
       <div style="font-size:10px; color:var(--text-muted); text-align:center; line-height:1.55; margin-bottom:10px;">
@@ -1731,6 +1741,22 @@
         };
         wrap.appendChild(d);
       });
+
+      // Любой свой цвет через системную палитру
+      const current = state.colors[state.car] || COLORS[0];
+      const custom = document.createElement('label');
+      custom.className = 'swatch swatch-custom' + (COLORS.includes(current) ? '' : ' active');
+      custom.title = 'Свой цвет';
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.value = current;
+      input.onchange = () => {
+        state.colors[state.car] = input.value;
+        saveState();
+        rebuildShowcaseCar();
+      };
+      custom.appendChild(input);
+      wrap.appendChild(custom);
     }
 
     function selectCar(model) {
@@ -2878,20 +2904,54 @@
     // Native GLB vehicle assets. These files are loaded into the actual Three.js scene,
     // not displayed in an iframe. Keep the models folder beside index.html on GitHub Pages.
     const GLTF_MODEL_URLS = {
+      '2101': 'models/vaz_2101.glb',
       '2102': 'models/vaz_2102.glb',
       '2106': 'models/vaz_2106.glb',
       '2109': 'models/vaz_2109.glb',
       '2170': 'models/lada_priora_vaz-2170.glb'
     };
 
-    // Orientation was checked against each GLB's body/lighting geometry.
-    // After rotation, every vehicle points along +X (the forward/race direction).
+    // Поворот каждой модели так, чтобы нос смотрел в +X (направление гонки).
     const GLTF_MODEL_YAW = {
-      '2102': -Math.PI / 2, // model nose is -Z
-      '2106':  Math.PI / 2, // model nose is +Z
-      '2109': -Math.PI / 2, // model nose is -Z
-      '2170':  0            // model nose is +X
+      '2101':  Math.PI / 2,            // +Z
+      '2102':  Math.PI / 2,            // нос в файле смотрит в +Z
+      '2106':  Math.PI / 2,            // +Z
+      '2109': -Math.PI / 2,            // -Z
+      '2170':  203.2 * Math.PI / 180   // Приора в файле стоит по диагонали
     };
+
+    // Материал кузова в каждом GLB: только его и перекрашиваем.
+    const GLTF_BODY_MATERIAL = {
+      '2101': 'Paint_body',
+      '2102': 'BODY_02',
+      '2106': 'Matte__FFFFFFFF',
+      '2109': '2109',
+      '2170': 'material'
+    };
+
+    function makeBodyPaint(colorHex, source) {
+      return new THREE.MeshPhysicalMaterial({
+        name: source.name,
+        color: new THREE.Color(colorHex || '#d9381e').convertSRGBToLinear(),
+        metalness: 0.35, roughness: 0.32,
+        clearcoat: 0.75, clearcoatRoughness: 0.2,
+        envMapIntensity: 0.8, side: source.side,
+        normalMap: source.normalMap || null,
+        normalScale: source.normalScale ? source.normalScale.clone() : new THREE.Vector2(1, 1)
+      });
+    }
+
+    // Точные габариты по вершинам: стандартный Box3 раздувается у повёрнутых моделей.
+    function preciseBox(object) {
+      const box = new THREE.Box3(), v = new THREE.Vector3();
+      object.updateMatrixWorld(true);
+      object.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const pos = obj.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld));
+      });
+      return box;
+    }
 
     const gltfCache = Object.create(null);
     const gltfPending = Object.create(null);
@@ -2908,7 +2968,7 @@
       catch (e) { return url; }
     }
 
-    function makeNativeCarFromGLTF(modelKey, templateScene) {
+    function makeNativeCarFromGLTF(modelKey, templateScene, colorHex) {
       const root = templateScene.clone(true);
       root.rotation.set(0, GLTF_MODEL_YAW[modelKey] || 0, 0);
       root.updateMatrixWorld(true);
@@ -2931,7 +2991,7 @@
       removeMeshes.forEach((obj) => { if (obj.parent) obj.parent.remove(obj); });
       root.updateMatrixWorld(true);
 
-      const rawBox = new THREE.Box3().setFromObject(root);
+      const rawBox = preciseBox(root);
       const rawSize = new THREE.Vector3();
       rawBox.getSize(rawSize);
       const length = Math.max(rawSize.x, rawSize.z);
@@ -2942,7 +3002,7 @@
       root.scale.setScalar(4.25 / length);
       root.updateMatrixWorld(true);
 
-      const scaledBox = new THREE.Box3().setFromObject(root);
+      const scaledBox = preciseBox(root);
       const center = new THREE.Vector3();
       scaledBox.getCenter(center);
       root.position.x -= center.x;
@@ -2958,7 +3018,13 @@
         const sourceMats = Array.isArray(obj.material) ? obj.material : [obj.material];
         const clonedMats = sourceMats.map((mat) => {
           if (!mat) return mat;
+          if (mat.name === GLTF_BODY_MATERIAL[modelKey]) return makeBodyPaint(colorHex, mat);
           const cloned = mat.clone();
+          // У 2102 в самом файле фиолетовые стёкла и жёлто-красные диски: возвращаем нормальные цвета.
+          if (modelKey === '2102') {
+            if (mat.name === 'Glas_02') { cloned.color.set(0x0b1216); cloned.transparent = true; cloned.opacity = 0.55; }
+            if (mat.name === 'DISK_02' || mat.name === 'BOLT_02') { cloned.color.set(0x8d949b); cloned.metalness = 0.8; cloned.roughness = 0.35; }
+          }
           if (cloned.isMeshStandardMaterial || cloned.isMeshPhysicalMaterial) {
             cloned.envMapIntensity = Math.max(0.65, cloned.envMapIntensity || 0.65);
           }
@@ -2985,7 +3051,7 @@
 
       const deliver = (templateScene) => {
         if (!templateScene) { onLoaded(null); return; }
-        try { onLoaded(makeNativeCarFromGLTF(modelKey, templateScene)); }
+        try { onLoaded(makeNativeCarFromGLTF(modelKey, templateScene, colorHex)); }
         catch (error) {
           console.warn('Не удалось подготовить GLB ВАЗ ' + modelKey, error);
           onLoaded(null);
@@ -3036,7 +3102,7 @@
       if (note) {
         note.textContent = GLTF_MODEL_URLS[modelKey]
           ? 'Загружаем настоящую GLB-модель прямо в 3D-гараж…'
-          : 'Для ВАЗ-2101 пока используется встроенная 3D-модель. Остальные загруженные машины используют GLB.';
+          : 'Используется встроенная 3D-модель.';
       }
 
       if (!GLTF_MODEL_URLS[modelKey]) return;
