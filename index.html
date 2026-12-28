@@ -400,6 +400,8 @@
     .swatch.swatch-custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
     .swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
+    #screen-race.revving #rival-picker, #screen-race.revving #race-distance-picker { display: none !important; }
+
     .swatch.active {
       border-color: #fff;
       transform: scale(1.16);
@@ -1049,10 +1051,7 @@
         <span>АВТОМОБИЛЬ В ГАРАЖЕ</span>
         <span class="garage-status-model" id="garage-status-model">ВАЗ 2101</span>
       </div>
-      <div class="colors-row">
-        <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Цвет кузова:</span>
-        <div class="swatch-list" id="swatch-list"></div>
-      </div>
+      <button class="btn-secondary" style="margin-bottom:8px;width:100%" onclick="openShop()">🛒 Автомагазин: запчасти и покраска</button>
       <div class="real-model-note" id="garage-model-note">Модели ВАЗ-2101, 2102, 2106, 2109 и 2170 загружаются прямо в 3D-сцену.</div>
       <details class="model-credits">
         <summary>Авторы 3D-моделей · CC BY 4.0</summary>
@@ -1258,11 +1257,12 @@
       <div class="showroom-heading">
         <div>
           <div class="eyebrow">ГОРОДСКОЙ АВТОСАЛОН</div>
-          <h2>Автомобили в продаже</h2>
-          <div class="showroom-sub">Покупайте машины и забирайте их в гараж</div>
+          <h2>Автомагазин</h2>
+          <div class="showroom-sub">Машины, запчасти и покраска</div>
         </div>
         <div class="showroom-balance"><span>₽</span> <b id="showroom-balance">0</b></div>
       </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn-secondary" style="flex:1" onclick="setShopTab('cars')">Машины</button><button class="btn-secondary" style="flex:1" onclick="setShopTab('parts')">Запчасти и покраска</button></div>
       <div id="dealership-list" class="dealership-list"></div>
       <button class="btn-secondary showroom-back" onclick="goScreen('map')">← Вернуться на карту</button>
     </div>
@@ -1435,13 +1435,30 @@
       }
     };
 
-    const JUNKYARD_PARTS = [
-      { id: 'carb', name: 'Карбюратор Солекс', hp: 10 },
-      { id: 'exhaust', name: 'Прямоточный выхлоп', hp: 12 },
-      { id: 'cam', name: 'Распредвал спорт', hp: 15 },
-      { id: 'intake', name: 'Фильтр нулевик', hp: 7 },
-      { id: 'ignition', name: 'БСЗ зажигание', hp: 8 }
+    const GROUPS = { engine: 'Двигатель', trans: 'Трансмиссия', chassis: 'Ходовая' };
+    const P = (id, group, name, o, price) => ({ id, group, name, hp: 0, acc: 0, top: 0, grip: 0, price, ...o });
+    // Без цены = деталь со свалки (не больше 2 л.с.), с ценой = из автомагазина.
+    const PARTS = [
+      P('carb','engine','Карбюратор Солекс',{hp:2}), P('exhaust','engine','Прямоточный выхлоп',{hp:2}),
+      P('cam','engine','Распредвал б/у',{hp:2}), P('intake','engine','Фильтр нулевик',{hp:1}), P('ignition','engine','БСЗ зажигание',{hp:1}),
+      P('clutch_old','trans','Сцепление б/у',{hp:1,acc:.01}), P('shaft_old','trans','Кардан б/у',{hp:1,top:.01}),
+      P('tires_old','chassis','Шины б/у',{grip:.1}), P('rack_old','chassis','Рулевая тяга б/у',{hp:1,grip:.05}),
+      P('pistons','engine','Облегчённые поршни',{hp:8},18000), P('flywheel','engine','Облегчённый маховик',{hp:5,acc:.04},14000),
+      P('crank','engine','Облегчённый коленвал',{hp:10},26000),
+      P('gearbox','trans','Улучшенная коробка',{acc:.07,top:.05},30000), P('clutch','trans','Спортивное сцепление',{acc:.05,grip:.1},15000),
+      P('final','trans','Главная пара 4.1',{acc:.08},17000),
+      P('tires','chassis','Спортивные шины (зацеп)',{grip:.4,acc:.02},20000), P('steering','chassis','Спортивная рулевая',{grip:.15,top:.02},12000),
+      P('springs','chassis','Спортивная подвеска',{grip:.25},16000)
     ];
+    const JUNKYARD_PARTS = PARTS.filter(x => !x.price);
+    const partInfo = id => PARTS.find(x => x.id === id);
+    const stat = k => getInstalledParts().reduce((a, x) => a + x[k], 0);
+    // Старые сохранения: не больше двух деталей на группу.
+    Object.keys(state.installed).forEach(car => {
+      const used = {};
+      state.installed[car] = state.installed[car].filter(id => { const x = partInfo(id); return x && (used[x.group] = (used[x.group] || 0) + 1) <= 2; });
+    });
+    const describe = x => [x.hp && `+${x.hp} л.с.`, x.acc && `разгон +${Math.round(x.acc*100)}%`, x.top && `скорость +${Math.round(x.top*100)}%`, x.grip && `зацеп +${Math.round(x.grip*100)}%`].filter(Boolean).join(' · ');
 
     const COLORS = ['#d9381e', '#e6b800', '#2e86c1', '#27ae60', '#ecf0f1', '#7f8c8d', '#8e44ad'];
 
@@ -1549,7 +1566,7 @@
 
     function getInstalledParts() {
       const ids = state.installed[state.car] || [];
-      return state.parts.filter(p => ids.includes(p.id));
+      return ids.map(partInfo).filter(Boolean);
     }
 
     function getTotalHp() {
@@ -1583,6 +1600,7 @@
       const arr = state.installed[state.car] || [];
       const idx = arr.indexOf(partId);
       if (idx >= 0) arr.splice(idx, 1);
+      else if (arr.filter(id => partInfo(id).group === partInfo(partId).group).length >= 2) { showToast(`${GROUPS[partInfo(partId).group]}: не больше двух деталей. Сначала снимите одну.`); return; }
       else arr.push(partId);
       state.installed[state.car] = arr;
       saveState();
@@ -1606,19 +1624,9 @@
       }
 
       const instIds = state.installed[state.car] || [];
-      slotsEl.innerHTML = state.parts.map(p => {
-        const isOn = instIds.includes(p.id);
-        return `
-          <div class="tuning-row">
-            <div>
-              <div style="font-size:13px; font-weight:700;">${p.name}</div>
-              <div style="font-size:11px; color:var(--text-muted);">+${p.hp} л.с. к разгону</div>
-            </div>
-            <button class="tuning-btn ${isOn ? 'installed' : ''}" onclick="toggleInstallPart('${p.id}')">
-              ${isOn ? '✓ Установлено' : 'Установить'}
-            </button>
-          </div>
-        `;
+      slotsEl.innerHTML = Object.entries(GROUPS).map(([g, title]) => {
+        const rows = state.parts.map(p => partInfo(p.id)).filter(p => p && p.group === g);
+        return `<div style="font-weight:800;margin:6px 0">${title} · ${rows.filter(p => instIds.includes(p.id)).length}/2</div>` + rows.map(p => `<div class="tuning-row"><div><div style="font-size:13px;font-weight:700">${p.name}</div><div style="font-size:11px;color:var(--text-muted)">${describe(p)}</div></div><button class="tuning-btn ${instIds.includes(p.id) ? 'installed' : ''}" onclick="toggleInstallPart('${p.id}')">${instIds.includes(p.id) ? '✓ Стоит' : 'Установить'}</button></div>`).join('');
       }).join('');
     }
 
@@ -1636,6 +1644,7 @@
       const balance = document.getElementById('showroom-balance');
       if (balance) balance.textContent = Number(state.coins).toLocaleString('ru-RU');
       if (!list) return;
+      if (shopTab === 'parts') { renderParts(list); return; }
       const descriptions = {
         '2106': 'Классический седан с рядной «шестёркой» в игровом исполнении. Задний привод.',
         '2109': 'Лёгкий пятидверный хэтчбек семейства «Самара». Передний привод.',
@@ -1694,7 +1703,7 @@
       gfxBtn.classList.toggle('on', state.highGfx);
       updateJunkyardCooldownUI();
       renderTuning();
-      renderSwatches();
+      
       renderDealership();
       if (typeof updateRivalUI === 'function') updateRivalUI();
     }
@@ -1727,37 +1736,36 @@
       try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
     }, { passive: true });
 
-    function renderSwatches() {
-      const wrap = document.getElementById('swatch-list');
-      wrap.innerHTML = '';
-      COLORS.forEach(hex => {
-        const d = document.createElement('div');
-        d.className = 'swatch' + (state.colors[state.car] === hex ? ' active' : '');
-        d.style.background = hex;
-        d.onclick = () => {
-          state.colors[state.car] = hex;
-          saveState();
-          rebuildShowcaseCar();
-        };
-        wrap.appendChild(d);
-      });
-
-      // Любой свой цвет через системную палитру
-      const current = state.colors[state.car] || COLORS[0];
-      const custom = document.createElement('label');
-      custom.className = 'swatch swatch-custom' + (COLORS.includes(current) ? '' : ' active');
-      custom.title = 'Свой цвет';
-      const input = document.createElement('input');
-      input.type = 'color';
-      input.value = current;
-      input.onchange = () => {
-        state.colors[state.car] = input.value;
-        saveState();
-        rebuildShowcaseCar();
-      };
-      custom.appendChild(input);
-      wrap.appendChild(custom);
+    const PAINT_PRICE = 25000;
+    let shopTab = 'cars', pickedColor = null;
+    function setShopTab(t) { shopTab = t; renderDealership(); }
+    function openShop() { shopTab = 'parts'; goScreen('showroom'); }
+    function pickColor(c) { pickedColor = c; renderDealership(); }
+    function pay(price) {
+      if (state.coins < price) { showToast(`Не хватает ${(price - state.coins).toLocaleString('ru-RU')} ₽`); return false; }
+      state.coins -= price; return true;
     }
+    function buyPaint() {
+      if (!pickedColor || pickedColor === state.colors[state.car] || !pay(PAINT_PRICE)) return;
+      state.colors[state.car] = pickedColor; pickedColor = null;
+      saveState(); rebuildShowcaseCar(); showToast('Машина покрашена!');
+    }
+    function buyPart(id) {
+      const x = partInfo(id);
+      if (state.parts.some(p => p.id === id) || !pay(x.price)) return;
+      state.parts.push({ id }); saveState(); showToast(`${x.name} на складе. Установите в тюнинге.`);
+    }
+    function renderParts(list) {
+      const cur = pickedColor || state.colors[state.car];
+      list.innerHTML = `<div style="font-weight:800">Покраска: ${CAR_DATA[state.car].name}</div>
+        <div class="swatch-list" style="flex-wrap:wrap;margin:8px 0">${COLORS.map(c => `<div class="swatch ${c === cur ? 'active' : ''}" style="background:${c}" onclick="pickColor('${c}')"></div>`).join('')}<input type="color" value="${cur}" onchange="pickColor(this.value)" title="Свой цвет"></div>
+        <button class="btn-action" onclick="buyPaint()">Покрасить за 25 000 ₽</button>` +
+        Object.entries(GROUPS).map(([g, title]) => `<div style="font-weight:800;margin:10px 0 4px">${title}</div>` + PARTS.filter(x => x.price && x.group === g).map(x => {
+          const own = state.parts.some(p => p.id === x.id);
+          return `<div class="tuning-row"><div><div style="font-size:13px;font-weight:700">${x.name}</div><div style="font-size:11px;color:var(--text-muted)">${describe(x)}</div></div><button class="tuning-btn ${own ? 'installed' : ''}" onclick="buyPart('${x.id}')">${own ? '✓ Куплено' : x.price.toLocaleString('ru-RU') + ' ₽'}</button></div>`;
+        }).join('')).join('');
+    }
+    Object.assign(window, { setShopTab, openShop, pickColor, buyPaint, buyPart });
 
     function selectCar(model) {
       if (!state.ownedCars.includes(model) || !CAR_DATA[model]) return;
@@ -1804,7 +1812,7 @@
       state.parts.push(found);
       saveState();
       beep(680, 0.18, 'triangle');
-      showToast(`Найдено: ${found.name} (+${found.hp} л.с.)!`);
+      showToast(`Найдено: ${found.name} (${describe(found)})`);
     }
 
     function openLockedTuning() {
@@ -3640,6 +3648,7 @@
       document.getElementById('hud-dist').textContent = '0 м';
       document.getElementById('hud-dist-label').textContent = 'Пробег';
       document.getElementById('hud-time').textContent = '0.00';
+      setFreeScene(true);
       startEngineAudio();
       showToast('Свободная езда: газуйте и переключайте передачи');
     }
@@ -3650,6 +3659,63 @@
     let oppCar = null;
 
     let raceModelBuildSeq = 0;
+    const lam = c => new THREE.MeshStandardMaterial({ color: c, roughness: .9 });
+    const freeScene = new THREE.Group(); freeScene.visible = false; raceGroup.add(freeScene);
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 80), lam(0x3f6b34));
+    grass.rotation.x = -Math.PI / 2; grass.position.set(0, -.02, -47); freeScene.add(grass);
+    const trunkGeo = new THREE.CylinderGeometry(.18, .26, 1.6, 7), crownGeo = new THREE.ConeGeometry(1.3, 3, 8);
+    const trunkMat = lam(0x5a3b25), crownMats = [lam(0x2f6b2c), lam(0x3f8236), lam(0x25552a)];
+    for (let i = 0; i < 70; i++) {
+      const t = new THREE.Group(); t.userData.tree = true;
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat); trunk.position.y = .8; t.add(trunk);
+      [2.6, 3.7].forEach((y, k) => { const c = new THREE.Mesh(crownGeo, crownMats[(i + k) % 3]); c.position.y = y; c.scale.setScalar(1 - k * .25); t.add(c); });
+      t.position.set(i * 2 - 40, 0, -9 - (i * 7 % 17)); t.scale.setScalar(.8 + (i % 5) * .12); freeScene.add(t);
+    }
+    function setFreeScene(on) { freeScene.visible = on; renderer.setClearColor(on ? 0x7fb2dc : 0x090b0f); }
+
+    const smokeCanvas = document.createElement('canvas'); smokeCanvas.width = smokeCanvas.height = 64;
+    const sc = smokeCanvas.getContext('2d'), grad = sc.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(230,230,230,.9)'); grad.addColorStop(1, 'rgba(230,230,230,0)');
+    sc.fillStyle = grad; sc.fillRect(0, 0, 64, 64);
+    const smokeTex = new THREE.CanvasTexture(smokeCanvas);
+    const smoke = Array.from({ length: 70 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false })); m.visible = false; m.userData.life = 0; raceGroup.add(m); return m; });
+    let smokeIndex = 0;
+    function emitSmoke(pos) {
+      const m = smoke[smokeIndex++ % smoke.length];
+      m.userData.life = 1; m.visible = true;
+      m.position.set(pos.x - 1.5 - Math.random() * .3, .3, pos.z + (Math.random() < .5 ? -.8 : .8));
+    }
+    function updateSmoke(dt) {
+      smoke.forEach(m => {
+        if (!m.visible) return;
+        const l = m.userData.life -= dt * .9;
+        if (l <= 0) { m.visible = false; return; }
+        m.position.x -= dt * 1.4; m.position.y += dt * .8;
+        m.scale.setScalar(.5 + (1 - l) * 2.2); m.material.opacity = l * .75;
+      });
+    }
+
+    (function furnishGarage() {
+      const mat = (c, m = .5) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: .45 });
+      const wood = mat(0x8a5f3c, .05), steel = mat(0x8d949c, .85), red = mat(0xa8321f), black = mat(0x121314, .1);
+      const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); showcaseGroup.add(o); return o; };
+      const box = (w, h, d, m, x, y, z) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z);
+      [-2.3, 2.3].forEach(x => {
+        box(1.9, .12, .8, wood, x, 1.5, -4); box(1.7, .4, .7, red, x, 1.23, -4);
+        [-.85, .85].forEach(d => box(.1, 1.5, .7, steel, x + d, .72, -4));
+        box(.5, .25, .3, red, x - .4, 1.69, -4); box(.3, .18, .3, steel, x + .5, 1.65, -4);
+      });
+      const disk = (x, y, z, flat) => {
+        const g = new THREE.Group(); g.position.set(x, y, z); if (flat) g.rotation.x = -Math.PI / 2; showcaseGroup.add(g);
+        g.add(new THREE.Mesh(new THREE.TorusGeometry(.38, .11, 10, 28), black));
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .12, 24), steel); rim.rotation.x = Math.PI / 2; g.add(rim);
+        for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4, h = new THREE.Mesh(new THREE.CircleGeometry(.055, 12), black); h.position.set(Math.cos(a) * .17, Math.sin(a) * .17, .065); g.add(h); }
+      };
+      [-1.1, 0, 1.1].forEach(x => disk(x, 2.0, -4.3));
+      [0, 1, 2].forEach(i => disk(3.2, .12 + i * .23, -2.8, true));
+      disk(-3.1, .48, -2.8);
+    })();
+
     function setupRaceCars() {
       const seq = ++raceModelBuildSeq;
       if (playerCar) raceGroup.remove(playerCar);
@@ -3688,6 +3754,7 @@
     let raceState = 'idle'; // idle | countdown | racing | free | finished
     let raceDistance = 400;
     let gasPressed = false;
+    let engineRpm = 900, spinTime = 0;
     let playerDist = 0, playerSpeed = 0, playerGear = 1, raceTime = 0;
     let oppDist = 0, oppSpeed = 0, oppFinishTime = 0, playerFinishTime = 0;
 
@@ -3720,6 +3787,7 @@
       stopEngineAudio();
       raceState = 'idle';
       gasPressed = false;
+      engineRpm = 900; spinTime = 0; setFreeScene(false);
       playerDist = 0; playerSpeed = 0; playerGear = 1; raceTime = 0;
       oppDist = 0; oppSpeed = 0; oppFinishTime = 0; playerFinishTime = 0;
       setupRaceCars();
@@ -3728,7 +3796,7 @@
       });
       document.getElementById('race-start-wrap').style.display = 'block';
       document.getElementById('race-distance-picker').style.display = 'block';
-      document.getElementById('race-controls').style.display = 'none';
+      document.getElementById('race-controls').style.display = 'grid';
       updateRaceDistanceUI();
       finishGate.visible = true;
       distanceStrips.forEach(({ mesh }) => { mesh.visible = true; });
@@ -3765,6 +3833,10 @@
         document.getElementById('lamp-3').classList.add('green');
         beep(880, 0.25, 'triangle');
         raceState = 'racing';
+        // Старт на высоких оборотах: рывок и пробуксовка
+        const power = Math.max(0, (engineRpm - 3500) / 3500), grip = stat('grip');
+        playerSpeed = power * 4 * (1 + grip);
+        spinTime = power * 1.6 * Math.max(.3, 1 - grip);
         document.getElementById('race-controls').style.display = 'grid';
       }, 2050);
     }
@@ -3779,7 +3851,7 @@
     }
 
     const gasBtn = document.getElementById('btn-gas');
-    const pressGas = (e) => { e.preventDefault(); gasPressed = true; gasBtn.classList.add('pressed'); };
+    const pressGas = (e) => { e.preventDefault(); gasPressed = true; if (state.sound && !engineVoice) startEngineAudio(); gasBtn.classList.add('pressed'); };
     const releaseGas = (e) => { e.preventDefault(); gasPressed = false; gasBtn.classList.remove('pressed'); };
     gasBtn.addEventListener('touchstart', pressGas, { passive: false });
     gasBtn.addEventListener('touchend', releaseGas, { passive: false });
@@ -3893,14 +3965,14 @@
         if (raceState === 'racing' || raceState === 'free') {
           raceTime += dt;
           const hpFactor = getTotalHp() / Math.max(1, CAR_DATA[state.car].baseHp);
-          const gearMaxSpeed = [0, 14.5, 26.0, 38.0, 50.0][playerGear] * Math.sqrt(hpFactor);
+          const gearMaxSpeed = [0, 14.5, 26.0, 38.0, 50.0][playerGear] * Math.sqrt(hpFactor) * (1 + stat('top'));
           const speedRatio = Math.min(1, playerSpeed / Math.max(1, gearMaxSpeed));
           const gearPull = [0, 1.0, .86, .75, .66][playerGear];
           // Torque falls progressively as RPM/speed approaches the top of each gear.
           const torqueFade = Math.max(.13, 1 - Math.pow(speedRatio, 1.55) * .86);
           const accel = gasPressed
-            ? (10.8 * Math.pow(hpFactor, .34) * CAR_DATA[state.car].baseAccel * gearPull * torqueFade - playerSpeed * .012)
-            : -(2.35 + playerSpeed * .052);
+            ? (10.8 * Math.pow(hpFactor, .34) * CAR_DATA[state.car].baseAccel * gearPull * torqueFade * (1 + stat('acc')) - playerSpeed * .012)
+            : -(1.1 + playerSpeed * .025);
           playerSpeed = Math.max(0, Math.min(gearMaxSpeed, playerSpeed + accel * dt));
           playerDist += playerSpeed * dt;
 
@@ -3949,10 +4021,20 @@
         }
 
         // Tachometer & Speedometer calculation + smooth needle animation
-        const baseRpm = (raceState === 'racing' || raceState === 'free')
-          ? 1050 + (playerSpeed / Math.max(1, [0, 14.5, 26.0, 38.0, 50.0][playerGear])) * 5750 + (gasPressed ? 850 : -300)
-          : (raceState === 'countdown' ? 2400 : 900);
-        const rpmVal = Math.max(850, Math.min(7200, Math.round(baseRpm)));
+        const driving = raceState === 'racing' || raceState === 'free';
+        const top = [0, 14.5, 26.0, 38.0, 50.0][playerGear];
+        const target = driving
+          ? Math.max(900, 1050 + (playerSpeed / top) * 5750 + (gasPressed ? 850 : -300))
+          : (gasPressed && raceState !== 'finished' ? 7000 : 900);
+        // Набор быстрый, спад медленный
+        engineRpm = target > engineRpm ? Math.min(target, engineRpm + 3800 * dt) : Math.max(target, engineRpm - 1100 * dt);
+        const rpmVal = Math.round(Math.max(850, Math.min(7200, engineRpm)));
+        document.getElementById('screen-race').classList.toggle('revving', raceState === 'idle' && rpmVal > 1500);
+        spinTime = Math.max(0, spinTime - dt);
+        if (playerCar && (spinTime > 0 || (!driving && gasPressed && rpmVal > 4200))) emitSmoke(playerCar.position);
+        updateSmoke(dt);
+        if (raceState === 'free' && playerCar) freeScene.children.forEach(o => { if (o.userData.tree && o.position.x < playerCar.position.x - 45) o.position.x += 140; });
+        if (raceState === 'free' && playerCar) grass.position.x = playerCar.position.x;
         const speedKmh = Math.round(playerSpeed * 3.6);
 
         const rpmDeg = -85 + ((rpmVal - 800) / 6400) * 170;
@@ -3963,7 +4045,7 @@
         if (spdNeedle) spdNeedle.style.transform = `rotate(${spdDeg.toFixed(1)}deg)`;
         const rpmHud = document.getElementById('hud-rpm');
         if (rpmHud) rpmHud.textContent = rpmVal;
-        updateEngineAudio(rpmVal, gasPressed, playerSpeed, raceState === 'racing' || raceState === 'free' || raceState === 'countdown');
+        updateEngineAudio(rpmVal, gasPressed, playerSpeed, driving || raceState === 'countdown' || rpmVal > 1000);
 
         // Realistic chase camera further back so the full car + nose + rear are cleanly framed
         const carX = playerCar ? playerCar.position.x : 0;
