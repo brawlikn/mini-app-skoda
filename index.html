@@ -1051,7 +1051,6 @@
         <span>АВТОМОБИЛЬ В ГАРАЖЕ</span>
         <span class="garage-status-model" id="garage-status-model">ВАЗ 2101</span>
       </div>
-      <button class="btn-secondary" style="margin-bottom:8px;width:100%" onclick="openShop()">🛒 Автомагазин: запчасти и покраска</button>
       <div class="real-model-note" id="garage-model-note">Модели ВАЗ-2101, 2102, 2106, 2109 и 2170 загружаются прямо в 3D-сцену.</div>
       <details class="model-credits">
         <summary>Авторы 3D-моделей · CC BY 4.0</summary>
@@ -1219,7 +1218,10 @@
           <circle cx="265" cy="80" r="34" fill="rgba(180,180,180,0.08)" stroke="rgba(180,180,180,0.25)" />
         </svg>
 
-        <button class="map-node" style="left:50%; top:18%;" onclick="goScreen('showroom')">
+        <button class="map-node" style="left:74%; top:18%;" onclick="openShop()">
+          <span>🛒</span> Автомагазин
+        </button>
+        <button class="map-node" style="left:26%; top:18%;" onclick="shopTab='cars'; goScreen('showroom')">
           <span>🏢</span> Автосалон
         </button>
         <button class="map-node" style="left:26%; top:60%;" onclick="searchJunkyard()">
@@ -1256,13 +1258,12 @@
     <div class="panel interactive showroom-panel">
       <div class="showroom-heading">
         <div>
-          <div class="eyebrow">ГОРОДСКОЙ АВТОСАЛОН</div>
-          <h2>Автомагазин</h2>
-          <div class="showroom-sub">Машины, запчасти и покраска</div>
+          <div class="eyebrow" id="shop-eyebrow">ГОРОДСКОЙ АВТОСАЛОН</div>
+          <h2 id="shop-title">Автомобили в продаже</h2>
+          <div class="showroom-sub">Покупки за заработанные ₽</div>
         </div>
         <div class="showroom-balance"><span>₽</span> <b id="showroom-balance">0</b></div>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn-secondary" style="flex:1" onclick="setShopTab('cars')">Машины</button><button class="btn-secondary" style="flex:1" onclick="setShopTab('parts')">Запчасти и покраска</button></div>
       <div id="dealership-list" class="dealership-list"></div>
       <button class="btn-secondary showroom-back" onclick="goScreen('map')">← Вернуться на карту</button>
     </div>
@@ -1436,19 +1437,27 @@
     };
 
     const GROUPS = { engine: 'Двигатель', trans: 'Трансмиссия', chassis: 'Ходовая' };
-    const P = (id, group, name, o, price) => ({ id, group, name, hp: 0, acc: 0, top: 0, grip: 0, price, ...o });
+    const P = (id, group, name, o, price) => ({ id, group, name, hp: 0, acc: 0, top: 0, grip: 0, shift: 0, price, ...o });
+    // Деталь с л.с. стоит 15 000 ₽ за каждую силу, остальные по своей цене.
+    const S = (id, group, name, o, price) => P(id, group, name, o, o.hp ? o.hp * 15000 : price);
     // Без цены = деталь со свалки (не больше 2 л.с.), с ценой = из автомагазина.
     const PARTS = [
       P('carb','engine','Карбюратор Солекс',{hp:2}), P('exhaust','engine','Прямоточный выхлоп',{hp:2}),
       P('cam','engine','Распредвал б/у',{hp:2}), P('intake','engine','Фильтр нулевик',{hp:1}), P('ignition','engine','БСЗ зажигание',{hp:1}),
       P('clutch_old','trans','Сцепление б/у',{hp:1,acc:.01}), P('shaft_old','trans','Кардан б/у',{hp:1,top:.01}),
       P('tires_old','chassis','Шины б/у',{grip:.1}), P('rack_old','chassis','Рулевая тяга б/у',{hp:1,grip:.05}),
-      P('pistons','engine','Облегчённые поршни',{hp:8},18000), P('flywheel','engine','Облегчённый маховик',{hp:5,acc:.04},14000),
-      P('crank','engine','Облегчённый коленвал',{hp:10},26000),
-      P('gearbox','trans','Улучшенная коробка',{acc:.07,top:.05},30000), P('clutch','trans','Спортивное сцепление',{acc:.05,grip:.1},15000),
-      P('final','trans','Главная пара 4.1',{acc:.08},17000),
-      P('tires','chassis','Спортивные шины (зацеп)',{grip:.4,acc:.02},20000), P('steering','chassis','Спортивная рулевая',{grip:.15,top:.02},12000),
-      P('springs','chassis','Спортивная подвеска',{grip:.25},16000)
+      S('plugs','engine','Иридиевые свечи',{hp:1}), S('intake_sport','engine','Спортивный впуск',{hp:2}),
+      S('weber','engine','Карбюратор Weber',{hp:3}), S('header','engine','Выпускной паук 4-2-1',{hp:4}),
+      S('flywheel','engine','Облегчённый маховик',{hp:5,acc:.04}), S('head','engine','Доработанная ГБЦ',{hp:6}),
+      S('crank','engine','Облегчённый коленвал',{hp:7}), S('pistons','engine','Облегчённые кованые поршни',{hp:8}),
+      S('shifter','trans','Короткоходная кулиса',{shift:.12},20000), S('clutch','trans','Спортивное сцепление',{acc:.05,grip:.1,shift:.08},25000),
+      S('synchro','trans','Усиленные синхронизаторы',{shift:.18},35000), S('gearbox','trans','Улучшенная коробка',{acc:.07,top:.05,shift:.15},60000),
+      S('sequential','trans','Секвентальная коробка',{acc:.04,shift:.35},90000), S('final','trans','Главная пара 4.1',{acc:.08},30000),
+      S('diff','trans','Блокировка дифференциала',{grip:.3},28000),
+      S('tires','chassis','Спортивные шины (зацеп)',{grip:.4,acc:.02},20000), S('semislick','chassis','Полуслики',{grip:.6,acc:.03},45000),
+      S('steering','chassis','Спортивная рулевая',{grip:.15,top:.02},12000), S('rack','chassis','Быстрая рулевая рейка',{grip:.2,top:.03},22000),
+      S('springs','chassis','Спортивная подвеска',{grip:.25},16000), S('stab','chassis','Стабилизатор',{grip:.12},9000),
+      S('wheels','chassis','Кованые диски',{acc:.04,top:.02},40000)
     ];
     const JUNKYARD_PARTS = PARTS.filter(x => !x.price);
     const partInfo = id => PARTS.find(x => x.id === id);
@@ -1458,7 +1467,7 @@
       const used = {};
       state.installed[car] = state.installed[car].filter(id => { const x = partInfo(id); return x && (used[x.group] = (used[x.group] || 0) + 1) <= 2; });
     });
-    const describe = x => [x.hp && `+${x.hp} л.с.`, x.acc && `разгон +${Math.round(x.acc*100)}%`, x.top && `скорость +${Math.round(x.top*100)}%`, x.grip && `зацеп +${Math.round(x.grip*100)}%`].filter(Boolean).join(' · ');
+    const describe = x => [x.hp && `+${x.hp} л.с.`, x.acc && `разгон +${Math.round(x.acc*100)}%`, x.top && `скорость +${Math.round(x.top*100)}%`, x.grip && `зацеп +${Math.round(x.grip*100)}%`, x.shift && `переключение −${x.shift.toFixed(2)} с`].filter(Boolean).join(' · ');
 
     const COLORS = ['#d9381e', '#e6b800', '#2e86c1', '#27ae60', '#ecf0f1', '#7f8c8d', '#8e44ad'];
 
@@ -1644,6 +1653,8 @@
       const balance = document.getElementById('showroom-balance');
       if (balance) balance.textContent = Number(state.coins).toLocaleString('ru-RU');
       if (!list) return;
+      document.getElementById('shop-eyebrow').textContent = shopTab === 'parts' ? 'ЗАПЧАСТИ И ПОКРАСКА' : 'ГОРОДСКОЙ АВТОСАЛОН';
+      document.getElementById('shop-title').textContent = shopTab === 'parts' ? 'Автомагазин' : 'Автомобили в продаже';
       if (shopTab === 'parts') { renderParts(list); return; }
       const descriptions = {
         '2106': 'Классический седан с рядной «шестёркой» в игровом исполнении. Задний привод.',
@@ -1757,7 +1768,7 @@
     }
     function renderParts(list) {
       const cur = pickedColor || state.colors[state.car];
-      list.innerHTML = `<div style="font-weight:800">Покраска: ${CAR_DATA[state.car].name}</div>
+      list.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${state.ownedCars.filter(k => CAR_DATA[k]).map(k => `<button class="tuning-btn ${k === state.car ? 'installed' : ''}" onclick="pickedColor=null;selectCar('${k}')">${CAR_DATA[k].name}</button>`).join('')}</div><div style="font-weight:800">Покраска: ${CAR_DATA[state.car].name}</div>
         <div class="swatch-list" style="flex-wrap:wrap;margin:8px 0">${COLORS.map(c => `<div class="swatch ${c === cur ? 'active' : ''}" style="background:${c}" onclick="pickColor('${c}')"></div>`).join('')}<input type="color" value="${cur}" onchange="pickColor(this.value)" title="Свой цвет"></div>
         <button class="btn-action" onclick="buyPaint()">Покрасить за 25 000 ₽</button>` +
         Object.entries(GROUPS).map(([g, title]) => `<div style="font-weight:800;margin:10px 0 4px">${title}</div>` + PARTS.filter(x => x.price && x.group === g).map(x => {
@@ -3754,7 +3765,8 @@
     let raceState = 'idle'; // idle | countdown | racing | free | finished
     let raceDistance = 400;
     let gasPressed = false;
-    let engineRpm = 900, spinTime = 0;
+    let engineRpm = 900, spinTime = 0, shiftLeft = 0;
+    const shiftTime = () => Math.max(.12, .55 - stat('shift'));
     let playerDist = 0, playerSpeed = 0, playerGear = 1, raceTime = 0;
     let oppDist = 0, oppSpeed = 0, oppFinishTime = 0, playerFinishTime = 0;
 
@@ -3787,7 +3799,7 @@
       stopEngineAudio();
       raceState = 'idle';
       gasPressed = false;
-      engineRpm = 900; spinTime = 0; setFreeScene(false);
+      engineRpm = 900; spinTime = 0; shiftLeft = 0; setFreeScene(false);
       playerDist = 0; playerSpeed = 0; playerGear = 1; raceTime = 0;
       oppDist = 0; oppSpeed = 0; oppFinishTime = 0; playerFinishTime = 0;
       setupRaceCars();
@@ -3843,8 +3855,9 @@
 
     function shiftGear() {
       if (raceState !== 'racing' && raceState !== 'free') return;
-      if (playerGear < 4) {
+      if (playerGear < 4 && shiftLeft <= 0) {
         playerGear++;
+        shiftLeft = shiftTime();
         beep(360 + playerGear * 70, 0.08, 'square');
         document.getElementById('hud-gear').textContent = playerGear;
       }
@@ -3970,7 +3983,9 @@
           const gearPull = [0, 1.0, .86, .75, .66][playerGear];
           // Torque falls progressively as RPM/speed approaches the top of each gear.
           const torqueFade = Math.max(.13, 1 - Math.pow(speedRatio, 1.55) * .86);
-          const accel = gasPressed
+          shiftLeft = Math.max(0, shiftLeft - dt);
+          document.getElementById('hud-gear').textContent = shiftLeft > 0 ? '…' : playerGear;
+          const accel = gasPressed && shiftLeft <= 0
             ? (10.8 * Math.pow(hpFactor, .34) * CAR_DATA[state.car].baseAccel * gearPull * torqueFade * (1 + stat('acc')) - playerSpeed * .012)
             : -(1.1 + playerSpeed * .025);
           playerSpeed = Math.max(0, Math.min(gearMaxSpeed, playerSpeed + accel * dt));
