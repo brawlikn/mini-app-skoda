@@ -405,6 +405,9 @@
     .car-tabs { overflow-x: auto; }
     .car-tabs .car-tab { flex: 0 0 auto; }
 
+    .race-distance-options { grid-template-columns: repeat(5, 1fr) !important; gap: 4px !important; }
+    .distance-option { padding-left: 2px !important; padding-right: 2px !important; }
+
     .swatch.active {
       border-color: #fff;
       transform: scale(1.16);
@@ -1032,6 +1035,7 @@
         <span class="label">Карта</span>
         <span class="desc">Свалка и Тюнинг</span>
       </button>
+      <button class="menu-btn" style="grid-column: 1 / -1;" onclick="openOnline()">🌐 Заезд 1 на 1</button>
       <button class="menu-btn" style="grid-column: 1 / -1;" onclick="openPromo()">🎁 Промокод</button>
       <button class="menu-btn" style="grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between;" onclick="goScreen('settings')">
         <div style="display:flex; align-items:center; gap:10px;">
@@ -1186,6 +1190,7 @@
           <button type="button" class="distance-option" data-distance="200" aria-pressed="false" onclick="selectRaceDistance(200)">200 м</button>
           <button type="button" class="distance-option" data-distance="300" aria-pressed="false" onclick="selectRaceDistance(300)">300 м</button>
           <button type="button" class="distance-option active" data-distance="400" aria-pressed="true" onclick="selectRaceDistance(400)">400 м</button>
+          <button type="button" class="distance-option" data-distance="1500" aria-pressed="false" onclick="selectRaceDistance(1500)">1,5 км</button>
         </div>
         <div class="race-distance-note">Дистанцию можно изменить до старта</div>
       </div>
@@ -1212,6 +1217,7 @@
       <div id="race-controls" class="race-controls" style="display:none;">
         <button id="btn-gas" class="pedal-btn pedal-gas">ГАЗ</button>
         <button id="btn-shift" class="pedal-btn pedal-shift" onclick="shiftGear()">ПЕРЕДАЧА +</button>
+          <button id="btn-nitro" class="pedal-btn" style="display:none;grid-column:1/-1;background:#1565c0;color:#fff;min-height:44px" onclick="useNitro()">🔥 ЗАКИСЬ</button>
       </div>
     </div>
   </div>
@@ -1796,7 +1802,8 @@
       const cur = pickedColor || state.colors[state.car];
       list.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${state.ownedCars.filter(k => CAR_DATA[k]).map(k => `<button class="tuning-btn ${k === state.car ? 'installed' : ''}" onclick="pickedColor=null;selectCar('${k}')">${CAR_DATA[k].name}</button>`).join('')}</div><div style="font-weight:800">Покраска: ${CAR_DATA[state.car].name}</div>
         <div class="swatch-list" style="flex-wrap:wrap;margin:8px 0">${COLORS.map(c => `<div class="swatch ${c === cur ? 'active' : ''}" style="background:${c}" onclick="pickColor('${c}')"></div>`).join('')}<input type="color" value="${cur}" onchange="pickColor(this.value)" title="Свой цвет"></div>
-        <button class="btn-action" onclick="buyPaint()">Покрасить за 25 000 ₽</button>` +
+        <button class="btn-action" onclick="buyPaint()">Покрасить за 25 000 ₽</button>
+        <div class="tuning-row" style="margin-top:10px"><div><div style="font-size:13px;font-weight:700">Закись азота на ${CAR_DATA[state.car].name}</div><div style="font-size:11px;color:var(--text-muted)">мощность ×5 на 3 с, раз за заезд</div></div><button class="tuning-btn ${(state.nitro || {})[state.car] ? 'installed' : ''}" onclick="buyNitro()">${(state.nitro || {})[state.car] ? '✓ Стоит' : '90 000 ₽'}</button></div>` +
         Object.entries(GROUPS).map(([g, title]) => `<div style="font-weight:800;margin:10px 0 4px">${title}</div>` + PARTS.filter(x => x.price && x.group === g).map(x => {
           const own = state.parts.some(p => p.id === x.id);
           return `<div class="tuning-row"><div><div style="font-size:13px;font-weight:700">${x.name}</div><div style="font-size:11px;color:var(--text-muted)">${describe(x)}</div></div><button class="tuning-btn ${own ? 'installed' : ''}" onclick="buyPart('${x.id}')">${own ? '✓ Куплено' : x.price.toLocaleString('ru-RU') + ' ₽'}</button></div>`;
@@ -3225,10 +3232,12 @@
     raceGroup.add(finishGate);
 
     const RIVAL_DATA = {
-      easy: { label: 'Лёгкий', model: '2106', name: 'ВАЗ 2106', reward: 5000, maxSpeed: 26.5, accel: 5.2, color: '#315b8e' },
-      medium: { label: 'Средний', model: '2109', name: 'ВАЗ 2109', reward: 7500, maxSpeed: 35.5, accel: 6.8, color: '#d8d1bd' },
-      hard: { label: 'Сложный', model: '2170', name: 'ВАЗ 2170', reward: 10000, maxSpeed: 43.5, accel: 8.2, color: '#55636d' }
+      easy: { label: 'Лёгкий', model: '2106', name: 'ВАЗ 2106', reward: 5000, maxSpeed: 36, accel: 4, color: '#315b8e' },
+      medium: { label: 'Средний', model: '2109', name: 'ВАЗ 2109', reward: 7500, maxSpeed: 48, accel: 5.2, color: '#d8d1bd' },
+      hard: { label: 'Сложный', model: '2170', name: 'ВАЗ 2170', reward: 10000, maxSpeed: 59, accel: 6.3, color: '#55636d' }
     };
+    const LONG_REWARDS = { easy: 7500, medium: 12500, hard: 17500 };
+    const rewardFor = key => raceDistance === 1500 ? LONG_REWARDS[key] : RIVAL_DATA[key].reward;
     const DEALERSHIP_PRICES = { '2106': 25000, '2109': 45000, '2170': 70000 };
     let selectedRival = 'easy';
 
@@ -3685,6 +3694,7 @@
     function startFreeDrive() {
       goScreen('race');
       raceState = 'free';
+      updateNitroButton();
       gasPressed = false;
       playerDist = 0; playerSpeed = 0; playerGear = 1; raceTime = 0;
       if (oppCar) oppCar.visible = false;
@@ -3775,7 +3785,7 @@
       playerCar.position.set(0, 0, 2.2);
       raceGroup.add(playerCar);
 
-      const rivalInfo = RIVAL_DATA[selectedRival] || RIVAL_DATA.easy;
+      const rivalInfo = window.net ? window.net.opp : (RIVAL_DATA[selectedRival] || RIVAL_DATA.easy);
       oppCar = createRivalCarModel(rivalInfo.model, rivalInfo.color);
       oppCar.position.set(0, 0, -2.2);
       raceGroup.add(oppCar);
@@ -3804,7 +3814,23 @@
     let raceState = 'idle'; // idle | countdown | racing | free | finished
     let raceDistance = 400;
     let gasPressed = false;
-    let engineRpm = 900, spinTime = 0, shiftLeft = 0;
+    let engineRpm = 900, spinTime = 0, shiftLeft = 0, nitroLeft = 0, nitroUsed = false;
+    const NITRO_PRICE = 90000, NITRO_POWER = 5, NITRO_TIME = 3;
+    function updateNitroButton() {
+      const b = document.getElementById('btn-nitro');
+      b.style.display = (state.nitro || {})[state.car] && raceState !== 'idle' ? 'block' : 'none';
+      b.disabled = nitroUsed; b.style.opacity = nitroUsed && nitroLeft <= 0 ? .4 : 1;
+      b.textContent = nitroLeft > 0 ? `🔥 ЗАКИСЬ ${nitroLeft.toFixed(1)} с` : nitroUsed ? 'Баллон пуст' : '🔥 ЗАКИСЬ';
+    }
+    function useNitro() {
+      if (nitroUsed || !(state.nitro || {})[state.car] || (raceState !== 'racing' && raceState !== 'free')) return;
+      nitroUsed = true; nitroLeft = NITRO_TIME; updateNitroButton();
+    }
+    function buyNitro() {
+      if ((state.nitro || {})[state.car] || !pay(NITRO_PRICE)) return;
+      state.nitro = { ...(state.nitro || {}), [state.car]: true }; saveState(); showToast('Закись азота установлена');
+    }
+    Object.assign(window, { useNitro, buyNitro });
     const shiftTime = () => Math.max(.12, .55 - stat('shift'));
     let playerDist = 0, playerSpeed = 0, playerGear = 1, raceTime = 0;
     let oppDist = 0, oppSpeed = 0, oppFinishTime = 0, playerFinishTime = 0;
@@ -3817,6 +3843,11 @@
       });
       const label = document.getElementById('hud-dist-label');
       if (label) label.textContent = `Из ${raceDistance} м`;
+      document.querySelectorAll('.rival-option').forEach(b => {
+        const sum = '+' + rewardFor(b.dataset.rival).toLocaleString('ru-RU') + ' ₽';
+        const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n; (n = w.nextNode());) if (n.nodeValue.includes('₽')) n.nodeValue = sum;
+      });
       if (finishGate) finishGate.position.x = raceDistance;
       if (distanceStrips) {
         distanceStrips.forEach(({ distance, mesh }) => {
@@ -3827,7 +3858,7 @@
 
     function selectRaceDistance(distance) {
       const value = Number(distance);
-      if (![150, 200, 300, 400].includes(value) || raceState !== 'idle') return;
+      if (![150, 200, 300, 400, 1500].includes(value) || raceState !== 'idle') return;
       raceDistance = value;
       updateRaceDistanceUI();
       beep(430, 0.07, 'sine');
@@ -3838,7 +3869,7 @@
       stopEngineAudio();
       raceState = 'idle';
       gasPressed = false;
-      engineRpm = 900; spinTime = 0; shiftLeft = 0; setFreeScene(false);
+      engineRpm = 900; spinTime = 0; shiftLeft = 0; nitroLeft = 0; nitroUsed = false; updateNitroButton(); setFreeScene(false);
       playerDist = 0; playerSpeed = 0; playerGear = 1; raceTime = 0;
       oppDist = 0; oppSpeed = 0; oppFinishTime = 0; playerFinishTime = 0;
       setupRaceCars();
@@ -3865,6 +3896,7 @@
     function startCountdown() {
       if (raceState !== 'idle') return;
       raceState = 'countdown';
+      updateNitroButton();
       startEngineAudio();
       document.getElementById('race-start-wrap').style.display = 'none';
       document.getElementById('race-distance-picker').style.display = 'none';
@@ -4017,7 +4049,7 @@
         if (raceState === 'racing' || raceState === 'free') {
           raceTime += dt;
           const hpFactor = getTotalHp() / Math.max(1, CAR_DATA[state.car].baseHp);
-          const gearMaxSpeed = [0, 14.5, 26.0, 38.0, 50.0][playerGear] * Math.sqrt(hpFactor) * (1 + stat('top'));
+          const gearMaxSpeed = [0, 19, 34, 50, 68][playerGear] * Math.sqrt(hpFactor) * (1 + stat('top'));
           const speedRatio = Math.min(1, playerSpeed / Math.max(1, gearMaxSpeed));
           const gearPull = [0, 1.0, .86, .75, .66][playerGear];
           // Torque falls progressively as RPM/speed approaches the top of each gear.
@@ -4025,13 +4057,21 @@
           shiftLeft = Math.max(0, shiftLeft - dt);
           document.getElementById('hud-gear').textContent = shiftLeft > 0 ? '…' : playerGear;
           const accel = gasPressed && shiftLeft <= 0
-            ? (10.8 * Math.pow(hpFactor, .34) * CAR_DATA[state.car].baseAccel * gearPull * torqueFade * (1 + stat('acc')) - playerSpeed * .012)
+            ? (8.2 * (nitroLeft > 0 ? NITRO_POWER : 1) * Math.pow(hpFactor, .34) * CAR_DATA[state.car].baseAccel * gearPull * torqueFade * (1 + stat('acc')) - playerSpeed * .007)
             : -(1.1 + playerSpeed * .025);
-          playerSpeed = Math.max(0, Math.min(gearMaxSpeed, playerSpeed + accel * dt));
+          // после закиси скорость спадает плавно, без рывка
+          const limit = Math.max(gearMaxSpeed * (nitroLeft > 0 ? 1.3 : 1), playerSpeed - 6 * dt);
+          playerSpeed = Math.max(0, Math.min(limit, playerSpeed + accel * dt));
+          if (nitroLeft > 0) { nitroLeft = Math.max(0, nitroLeft - dt); updateNitroButton(); }
           playerDist += playerSpeed * dt;
 
           const freeTrackX = playerDist;
-          if (raceState === 'racing') {
+          if (raceState === 'racing' && window.net) {
+            // соперник по сети: плавно догоняем присланную позицию
+            const o = window.net.pos, ahead = Math.min(.5, (performance.now() - o.at) / 1000);
+            oppSpeed = o.s;
+            oppDist += (o.d + o.s * ahead - oppDist) * Math.min(1, dt * 8);
+          } else if (raceState === 'racing') {
             const rivalInfo = RIVAL_DATA[selectedRival] || RIVAL_DATA.easy;
             const rivalRatio = Math.min(1, oppSpeed / rivalInfo.maxSpeed);
             const rivalFade = Math.max(.2, 1 - Math.pow(rivalRatio, 1.45) * .78);
@@ -4055,11 +4095,13 @@
           if (raceState === 'racing') {
             if (playerDist >= raceDistance && !playerFinishTime) playerFinishTime = raceTime;
             if (oppDist >= raceDistance && !oppFinishTime) oppFinishTime = raceTime;
-            if (playerFinishTime) {
+            if (playerFinishTime && window.net) {
+              raceState = 'finished'; stopEngineAudio(); window.netFinish(playerFinishTime);
+            } else if (playerFinishTime) {
               raceState = 'finished';
               const estOpp = oppFinishTime || (raceDistance - oppDist) / Math.max(oppSpeed, 1) + raceTime;
               const win = playerFinishTime <= estOpp;
-              const prize = RIVAL_DATA[selectedRival].reward;
+              const prize = rewardFor(selectedRival);
               const reward = win ? prize : Math.round(prize * .05);
               state.coins += reward;
               saveState();
@@ -4077,7 +4119,7 @@
 
         // Tachometer & Speedometer calculation + smooth needle animation
         const driving = raceState === 'racing' || raceState === 'free';
-        const top = [0, 14.5, 26.0, 38.0, 50.0][playerGear];
+        const top = [0, 19, 34, 50, 68][playerGear] * Math.sqrt(getTotalHp() / CAR_DATA[state.car].baseHp) * (1 + stat('top'));
         const target = driving
           ? Math.max(900, 1050 + (playerSpeed / top) * 5750 + (gasPressed ? 850 : -300))
           : (gasPressed && raceState !== 'finished' ? 7000 : 900);
@@ -4168,6 +4210,83 @@
     if (!Object.hasOwn(PROMOS, code)) { $('promo-msg').textContent = 'Такого промокода нет'; return; }
     closePromo(); $('promo-input').blur(); PROMOS[code]();
   };
+})();
+</script>
+<div id="net-modal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.8);align-items:flex-start;justify-content:center;padding:14vh 20px 0">
+  <div style="width:100%;max-width:340px;background:#1b1f26;border-radius:18px;padding:18px;color:#fff">
+    <div style="font-weight:900;font-size:18px;margin-bottom:12px">🌐 Заезд 1 на 1</div>
+    <select id="net-dist" style="box-sizing:border-box;width:100%;padding:12px;border-radius:12px;border:1px solid #555;background:#0d1015;color:#fff;font-size:16px;margin-bottom:8px"><option>150</option><option>200</option><option>300</option><option selected>400</option><option>1500</option></select>
+    <button class="btn-action" style="width:100%" onclick="netCreate()">Создать комнату</button>
+    <input id="net-code" inputmode="numeric" maxlength="4" placeholder="Код друга" style="box-sizing:border-box;width:100%;padding:12px;border-radius:12px;border:1px solid #555;background:#0d1015;color:#fff;font-size:16px;margin-bottom:8px;margin-top:12px;user-select:text;-webkit-user-select:text">
+    <button class="btn-action" style="width:100%" onclick="netJoin()">Войти по коду</button>
+    <div id="net-msg" style="min-height:22px;margin:10px 0;text-align:center;font-weight:800"></div>
+    <button class="btn-secondary" style="width:100%" onclick="netClose()">Закрыть</button>
+  </div>
+</div>
+<script>
+(() => {
+  // Если игра лежит не на том же сервере, впишите сюда адрес: 'wss://ваш-сервер/ws'
+  const SERVER = '';
+  const $ = id => document.getElementById(id);
+  let ws = null, sender = null;
+  window.net = null;
+  function close() {
+    clearInterval(sender); window.net = null;
+    if (ws) { const old = ws; ws = null; old.close(); }
+  }
+  function connect(first) {
+    close();
+    $('net-msg').textContent = 'Подключение…';
+    ws = new WebSocket(SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    const mine = ws;
+    ws.onopen = () => ws.send(JSON.stringify({ ...first, car: state.car, color: state.colors[state.car] || '#d9381e' }));
+    ws.onclose = () => {
+      if (ws !== mine) return;
+      const racing = !!window.net;
+      close(); $('net-msg').textContent = 'Нет связи с сервером';
+      if (racing) { goScreen('menu'); showToast('Связь потеряна'); }
+    };
+    ws.onmessage = e => {
+      if (ws !== mine) return;
+      const m = JSON.parse(e.data);
+      if (m.t === 'code') $('net-msg').textContent = `Код комнаты: ${m.code}. Ждём друга…`;
+      if (m.t === 'error') $('net-msg').textContent = m.text;
+      if (m.t === 'start') start(m);
+      if (m.t === 'pos' && window.net) window.net.pos = { d: m.d, s: m.s, at: performance.now() };
+      if (m.t === 'left') { close(); $('net-modal').style.display = 'none'; goScreen('menu'); showToast('Соперник вышел из заезда'); }
+      if (m.t === 'result') finishOnline(m);
+    };
+  }
+  function start(m) {
+    $('net-modal').style.display = 'none';
+    $('result-overlay').classList.remove('active');
+    const race = window.net = { opp: { model: m.opp.car, color: m.opp.color }, pos: { d: 0, s: 0, at: performance.now() }, dist: m.dist };
+    goScreen('race');
+    raceDistance = m.dist; updateRaceDistanceUI();
+    ['race-start-wrap', 'race-distance-picker', 'rival-picker'].forEach(id => $(id).style.display = 'none');
+    showToast('Соперник найден! Газуйте, старт через 3 секунды');
+    setTimeout(() => { if (window.net === race) startCountdown(); }, 3000);
+    sender = setInterval(() => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'pos', d: playerDist, s: playerSpeed }));
+    }, 100);
+  }
+  function finishOnline(m) {
+    const time = t => t ? `${t.toFixed(2)} с` : 'не доехал';
+    close();
+    $('result-title').textContent = m.win ? '🏆 ПОБЕДА!' : 'ФИНИШ';
+    $('result-sub').textContent = 'Заезд с другом, без денежного приза.';
+    $('res-time').textContent = time(m.you);
+    $('res-opp').textContent = time(m.opp);
+    $('res-reward').textContent = '+0 ₽';
+    $('result-overlay').classList.add('active');
+  }
+  window.netFinish = t => { ws && ws.send(JSON.stringify({ t: 'finish', time: t })); showToast('Финиш! Ждём соперника…'); };
+  window.netCreate = () => connect({ t: 'create', dist: Number($('net-dist').value) });
+  window.netJoin = () => connect({ t: 'join', code: $('net-code').value.trim() });
+  window.openOnline = () => { $('net-msg').textContent = ''; $('net-modal').style.display = 'flex'; };
+  window.netClose = () => { close(); $('net-modal').style.display = 'none'; };
+  // Уход из гонки (кнопка «назад») завершает онлайн-заезд
+  $('btn-back').addEventListener('click', () => { if (window.net) close(); }, true);
 })();
 </script>
 </body>
