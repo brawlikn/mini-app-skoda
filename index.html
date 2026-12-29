@@ -4127,30 +4127,40 @@
     <button class="btn-secondary" style="width:100%;margin-top:8px" onclick="closePromo()">Закрыть</button>
   </div>
 </div>
-<div id="promo-pig" style="display:none;position:fixed;inset:0;z-index:1001;background:#bfe6ff;flex-direction:column;align-items:center;justify-content:center">
-  <svg viewBox="0 0 200 200" style="width:85vw;max-width:420px">
-    <path d="M45 75 35 20 85 48ZM155 75 165 20 115 48Z" fill="#f58ca8"/>
-    <circle cx="100" cy="110" r="75" fill="#ffadc2"/>
-    <circle cx="70" cy="90" r="9" fill="#222"/><circle cx="130" cy="90" r="9" fill="#222"/>
-    <circle cx="73" cy="87" r="3" fill="#fff"/><circle cx="133" cy="87" r="3" fill="#fff"/>
-    <ellipse cx="100" cy="128" rx="38" ry="27" fill="#f58ca8"/>
-    <ellipse cx="87" cy="128" rx="6" ry="10" fill="#a8445f"/><ellipse cx="113" cy="128" rx="6" ry="10" fill="#a8445f"/>
-    <path d="M72 165q28 18 56 0" stroke="#a8445f" stroke-width="5" fill="none" stroke-linecap="round"/>
-  </svg>
-  <div style="font:900 32px sans-serif;color:#a8445f;text-align:center;padding:0 16px">Арман, не надо)))</div>
-</div>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const norm = t => t.trim().toLowerCase().replace(/\s+/g, ' ');
-  let timer = null;
-  function showPig() {
-    clearTimeout(timer);
-    $('promo-pig').style.display = 'flex';
-    timer = setTimeout(() => { $('promo-pig').style.display = 'none'; }, 15000);
+  // Одноразовый бонус: отметка на устройстве и в облаке Telegram (привязана к аккаунту)
+  const BONUS_KEY = 'promo_vlad_used';
+  let bonusBusy = false;
+  function giveMoney() {
+    if (bonusBusy) return;
+    bonusBusy = true;
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const cloud = tg && tg.initData && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null;
+    const finish = cloudUsed => {
+      bonusBusy = false;
+      let used = cloudUsed;
+      try { used = used || !!localStorage.getItem(BONUS_KEY); } catch (e) {}
+      if (!used) { state.coins += 55555; saveState(); }
+      try { localStorage.setItem(BONUS_KEY, '1'); } catch (e) {}
+      if (cloud) cloud.setItem(BONUS_KEY, '1');
+      showToast(used ? 'Этот промокод вы уже использовали' : 'Начислено +55 555 ₽');
+    };
+    if (cloud) cloud.getItem(BONUS_KEY, (err, value) => {
+      if (err) { bonusBusy = false; showToast('Нет связи с Telegram, попробуйте ещё раз'); return; }
+      finish(!!value);
+    });
+    else finish(false);
   }
   // Новые коды добавляются сюда: 'код строчными буквами': действие
-  const PROMOS = { 'влад гей': showPig };
+  function takeMoney() {
+    const taken = Math.min(50000, state.coins);
+    state.coins -= taken; saveState();
+    showToast(taken ? `Списано ${taken.toLocaleString('ru-RU')} ₽` : 'Списывать нечего: на счету 0 ₽');
+  }
+  const PROMOS = { 'влад гей': giveMoney, 'арман жирдяев': takeMoney };
   window.openPromo = () => { $('promo-input').value = ''; $('promo-msg').textContent = ''; $('promo-modal').style.display = 'flex'; };
   window.closePromo = () => { $('promo-modal').style.display = 'none'; };
   window.applyPromo = () => {
