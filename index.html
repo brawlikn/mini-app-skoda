@@ -402,6 +402,9 @@
 
     #screen-race.revving #rival-picker, #screen-race.revving #race-distance-picker { display: none !important; }
 
+    .car-tabs { overflow-x: auto; }
+    .car-tabs .car-tab { flex: 0 0 auto; }
+
     .swatch.active {
       border-color: #fff;
       transform: scale(1.16);
@@ -1051,16 +1054,26 @@
         <span>АВТОМОБИЛЬ В ГАРАЖЕ</span>
         <span class="garage-status-model" id="garage-status-model">ВАЗ 2101</span>
       </div>
-      <div class="real-model-note" id="garage-model-note">Модели ВАЗ-2101, 2102, 2106, 2109 и 2170 загружаются прямо в 3D-сцену.</div>
+      <div class="real-model-note" id="garage-model-note">3D-модели загружаются прямо в сцену.</div>
       <details class="model-credits">
         <summary>Авторы 3D-моделей · CC BY 4.0</summary>
         <div>
           ВАЗ-2101 — zhe_kan · <a href="https://sketchfab.com/3d-models/vaz-2101-1970-1980-0118711b3925493a9ed2f07beb79b0f0" target="_blank" rel="noopener noreferrer">источник</a><br>
+          ВАЗ-2103 — mirvaliyev2000 · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/lada-vaz-2103-10f7c0b2fc8548578da36659ab80570f" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2104 — sMoKi · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/vaz-2104-free-ba563a31b4754a66a5f0e7f893145922" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2105 — 42manako · CC-BY-NC-4.0 · <a href="https://sketchfab.com/3d-models/vaz-2105-vbied-eb215a10e8d24ccaa62950db60eb2ec0" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2107 — tiunov.se · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/lada-2107-31201f80892b404a8e49c272490a664c" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2108 — NewViStudios · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/ussr-vaz-2108-c9e297b856594cbf936c63321253b6b5" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2110 — kostja334567 · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/lada-2110-cf0683a8d0e64d24a2d45e198c1320ad" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2111 — kuwalol93 · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/vaz-2111-99dc0ed1ca1f48978dbc4f0d7bbe973f" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2112 — Susl1k1 · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/vaz-2112-low-poly-d773c5b614df4c2cac208f1bc9ee34dc" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2114 — Quore · CC-BY-NC-SA-4.0 · <a href="https://sketchfab.com/3d-models/vaz-2114-lada-2114-samara-9955888894b24edb8b671d6dbea57832" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
+          ВАЗ-2115 — aleksandrkorolkov091 · CC-BY-4.0 · <a href="https://sketchfab.com/3d-models/vaz-2115-samara-facb2f007bd04b9ab8e6a1ee5d73d0aa" target="_blank" rel="noopener noreferrer">источник</a> (изменено)<br>
           ВАЗ-2102 — StuntCarsVehicle · <a href="https://sketchfab.com/3d-models/vaz-2102-440645beca4f499db11a8ea8bcf240cf" target="_blank" rel="noopener noreferrer">источник</a><br>
           ВАЗ-2106 — mirvaliyev2000 · <a href="https://sketchfab.com/3d-models/vaz-2106-fe54951ce9b64b4f9cee3168ab477aae" target="_blank" rel="noopener noreferrer">источник</a><br>
           ВАЗ-2109 — mamont nikita · <a href="https://sketchfab.com/3d-models/vaz-2109-cae567b477284a0c978da6e68d660200" target="_blank" rel="noopener noreferrer">источник</a><br>
           ВАЗ-2170 — EREMA_GEP · <a href="https://sketchfab.com/3d-models/lada-priora-vaz-2170-4c67aa9408564f989460878c374dcb0f" target="_blank" rel="noopener noreferrer">источник</a><br>
-          Все пять файлов содержат лицензию Creative Commons Attribution 4.0.
+          Файлы моделей содержат лицензию Creative Commons Attribution 4.0.
         </div>
       </details>
       <div style="font-size:10px; color:var(--text-muted); text-align:center; line-height:1.55; margin-bottom:10px;">
@@ -1436,6 +1449,18 @@
       }
     };
 
+    // [л.с., разгон, кузов, универсал]
+    Object.entries({
+      '2103': [77,1.05,'Седан',0], '2104': [72,1.02,'Универсал',1], '2105': [69,1.04,'Седан',0], '2107': [76,1.07,'Седан',0],
+      '2108': [72,1.09,'Хэтчбек, 3 дв.',0], '2110': [89,1.12,'Седан',0], '2111': [89,1.11,'Универсал',1], '2112': [92,1.15,'Хэтчбек',0],
+      '2114': [90,1.16,'Хэтчбек',0], '2115': [95,1.17,'Седан',0]
+    }).forEach(([k, [hp, a, body, w]]) => {
+      CAR_DATA[k] = { name: `ВАЗ ${k}`, baseHp: hp, baseAccel: a, wagon: !!w, specs: { 'Кузов': body, 'Мощность': `${hp} л.с. (игровая настройка)` } };
+    });
+    const CAR_PRICES = { '2101': 20000, '2102': 25000, '2103': 40000, '2104': 45000, '2105': 50000, '2106': 55000, '2107': 65000,
+      '2108': 90000, '2109': 105000, '2110': 180000, '2111': 195000, '2112': 215000, '2114': 235000, '2115': 260000, '2170': 300000 };
+    Object.entries(CAR_PRICES).forEach(([k, v]) => { CAR_DATA[k].dealerPrice = v; state.colors[k] = state.colors[k] || '#d9381e'; });
+
     const GROUPS = { engine: 'Двигатель', trans: 'Трансмиссия', chassis: 'Ходовая' };
     const P = (id, group, name, o, price) => ({ id, group, name, hp: 0, acc: 0, top: 0, grip: 0, shift: 0, price, ...o });
     // Деталь с л.с. стоит 15 000 ₽ за каждую силу, остальные по своей цене.
@@ -1647,7 +1672,7 @@
       ).join('');
     }
 
-    const DEALERSHIP_CARS = ['2106', '2109', '2170'];
+    const DEALERSHIP_CARS = ['2101','2102','2103','2104','2105','2106','2107','2108','2109','2110','2111','2112','2114','2115','2170'];
     function renderDealership() {
       const list = document.getElementById('dealership-list');
       const balance = document.getElementById('showroom-balance');
@@ -1666,10 +1691,10 @@
         const car = CAR_DATA[key];
         const owned = state.ownedCars.includes(key);
         return `<div class="dealer-car-card">
-          <div class="dealer-car-art">${icons[key]}</div>
+          <div class="dealer-car-art">${icons[key] || '🚗'}</div>
           <div class="dealer-car-info">
             <div class="dealer-car-name">${car.name}</div>
-            <div class="dealer-car-desc">${car.baseHp} л.с. · ${descriptions[key]}</div>
+            <div class="dealer-car-desc">${car.baseHp} л.с. · ${descriptions[key] || car.specs['Кузов']}</div>
             <div class="dealer-car-foot">
               <span class="dealer-car-price">${owned ? 'УЖЕ В ГАРАЖЕ' : car.dealerPrice.toLocaleString('ru-RU') + ' ₽'}</span>
               <button class="dealer-buy-btn ${owned ? 'owned' : ''}" ${owned ? '' : `onclick="buyDealershipCar('${key}')"`}>${owned ? '✓ Куплено' : 'Купить'}</button>
@@ -2924,6 +2949,16 @@
     // not displayed in an iframe. Keep the models folder beside index.html on GitHub Pages.
     const GLTF_MODEL_URLS = {
       '2101': 'models/vaz_2101.glb',
+      '2103': 'models/car_2103.glb',
+      '2104': 'models/car_2104.glb',
+      '2105': 'models/car_2105.glb',
+      '2107': 'models/car_2107.glb',
+      '2108': 'models/car_2108.glb',
+      '2110': 'models/car_2110.glb',
+      '2111': 'models/car_2111.glb',
+      '2112': 'models/car_2112.glb',
+      '2114': 'models/car_2114.glb',
+      '2115': 'models/car_2115.glb',
       '2102': 'models/vaz_2102.glb',
       '2106': 'models/vaz_2106.glb',
       '2109': 'models/vaz_2109.glb',
@@ -2933,6 +2968,8 @@
     // Поворот каждой модели так, чтобы нос смотрел в +X (направление гонки).
     const GLTF_MODEL_YAW = {
       '2101':  Math.PI / 2,            // +Z
+      // car_XXXX.glb уже развёрнуты носом в +X
+      '2103': 0, '2104': 0, '2105': 0, '2107': 0, '2108': 0, '2110': 0, '2111': 0, '2112': 0, '2114': 0, '2115': 0,
       '2102':  Math.PI / 2,            // нос в файле смотрит в +Z
       '2106':  Math.PI / 2,            // +Z
       '2109': -Math.PI / 2,            // -Z
@@ -2942,6 +2979,7 @@
     // Материал кузова в каждом GLB: только его и перекрашиваем.
     const GLTF_BODY_MATERIAL = {
       '2101': 'Paint_body',
+      '2103': 'PAINT', '2104': 'PAINT', '2105': 'PAINT', '2107': 'PAINT', '2108': 'PAINT', '2110': 'PAINT', '2111': 'PAINT', '2112': 'PAINT', '2114': 'PAINT', '2115': 'PAINT',
       '2102': 'BODY_02',
       '2106': 'Matte__FFFFFFFF',
       '2109': '2109',
@@ -4020,13 +4058,14 @@
               raceState = 'finished';
               const estOpp = oppFinishTime || (raceDistance - oppDist) / Math.max(oppSpeed, 1) + raceTime;
               const win = playerFinishTime <= estOpp;
-              const reward = RIVAL_DATA[selectedRival].reward;
+              const prize = RIVAL_DATA[selectedRival].reward;
+              const reward = win ? prize : Math.round(prize * .05);
               state.coins += reward;
               saveState();
               stopEngineAudio();
               beep(win ? 980 : 320, 0.35, 'triangle');
               document.getElementById('result-title').textContent = win ? '🏆 ПОБЕДА!' : 'ФИНИШ';
-              document.getElementById('result-sub').textContent = `${RIVAL_DATA[selectedRival].name}: ${raceDistance} м. Выплата за заезд начислена.`;
+              document.getElementById('result-sub').textContent = `${RIVAL_DATA[selectedRival].name}: ${raceDistance} м. ${win ? 'Выплата за заезд начислена.' : 'Утешительные 5% от приза.'}`;
               document.getElementById('res-time').textContent = `${playerFinishTime.toFixed(2)} с`;
               document.getElementById('res-opp').textContent = `${estOpp.toFixed(2)} с`;
               document.getElementById('res-reward').textContent = `+${reward.toLocaleString('ru-RU')} ₽`;
